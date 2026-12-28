@@ -27,6 +27,11 @@ class SleepActivity final : public Activity {
   void renderLastScreenSleepScreen() const;
   void renderTransparentCustomSleepScreen() const;
   void renderBlankSleepScreen() const;
+  // Clears to white so the previous page does not ghost through the sleep image.
+  void clearBeforeSleepImage() const;
+  // Draws a grayscale image with almost no blank screen in between: one gray plane is read before
+  // the clear and one during it. False if it could not; the bitmap is then back at its first row.
+  bool renderGraySleepImageQuickly(const Bitmap& bitmap, int x, int y, float cropX, float cropY) const;
 
   bool fromTimeout = false;
   // Cover + Transparent: the cover under the overlay, and the same cover while its gray planes are redrawn.
