@@ -9,6 +9,7 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 - **Find in Book**: a reader menu item that searches the open EPUB for a word or phrase and jumps to a match.
 - **Mark as Finished**: a reader menu item that marks an EPUB as finished without paging to the end.
 - **Its own updates**: the on-device update check looks for SofiPoint releases, so it won't replace SofiPoint with CrossPoint.
+- **Stays awake on a computer (X3)**: auto-sleep waits while the X3 is connected to a computer that is on. It still sleeps on a charger.
 
 ### Install SofiPoint
 

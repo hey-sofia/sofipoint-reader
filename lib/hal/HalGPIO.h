@@ -190,6 +190,8 @@ class HalGPIO {
   // X3: true while light sleep could cut a USB link, from the last update(). Counts a live host
   // as well as charging: a full battery or a data-only cable draws no charge current.
   bool usbBlocksLightSleep() const { return sofSamples < 2 || usbHostActive || lastUsbConnected; }
+  // X3: true while a computer is on the USB port. A plain charger does not count.
+  bool isUsbHostConnected() const { return usbHostActive; }
   // A raw button change still waits for its second, confirming sample.
   bool isDebouncePending() const { return inputMgr.isDebouncePending(); }
 #endif
