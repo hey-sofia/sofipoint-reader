@@ -30,6 +30,7 @@
 #include "activities/reader/ReaderUtils.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "images/Logo120.h"
 #include "images/MoonIcon.h"
 
 namespace {
@@ -796,6 +797,8 @@ void SleepActivity::onEnter() {
   switch (SETTINGS.sleepScreen) {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::BLANK):
       return renderBlankSleepScreen();
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::CHATTY_DOG):
+      return renderChattyDogSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
       return renderCustomSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
@@ -894,15 +897,18 @@ void SleepActivity::renderCustomSleepScreen() const {
 // the multi-flash GC waveform (0xF7) that FULL_REFRESH selects (#2471's blinking
 // complaint), except on Metalio.
 void SleepActivity::renderDefaultSleepScreen() const {
-  // First, because the panel is blank after the clear.
-  const talkingDog::Story story = talkingDog::prepare();
   if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::TRANSPARENT_CUSTOM &&
       SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT) {
     clearBeforeSleepImage();
   }
 
+  const auto pageWidth = renderer.getScreenWidth();
+  const auto pageHeight = renderer.getScreenHeight();
+
   renderer.clearScreen();
-  talkingDog::draw(renderer, story);
+  renderer.drawImage(Logo120, (pageWidth - 120) / 2, (pageHeight - 120) / 2, 120, 120);
+  renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 70, tr(STR_CROSSPOINT), true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_SLEEPING));
 
   // Make sleep screen dark unless light is selected in settings
   if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {
@@ -1268,6 +1274,15 @@ bool SleepActivity::renderGraySleepImageQuickly(const Bitmap& bitmap, const int 
   renderer.setRenderMode(GfxRenderer::BW);
   if (!ready) bitmap.rewindToData();
   return ready;
+}
+
+void SleepActivity::renderChattyDogSleepScreen() const {
+  // First, because the panel is blank after the clear.
+  const talkingDog::Story story = talkingDog::prepare();
+  clearBeforeSleepImage();
+  renderer.clearScreen();
+  talkingDog::draw(renderer, story);
+  renderer.displayBuffer(kSleepClean);
 }
 
 void SleepActivity::renderBlankSleepScreen() const {

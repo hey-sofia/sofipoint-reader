@@ -28,6 +28,8 @@ void Summary::remove(const Fact fact) {
   factCount = static_cast<uint8_t>(std::remove(facts, facts + factCount, fact) - facts);
 }
 
+bool Summary::has(const Fact fact) const { return std::find(facts, facts + factCount, fact) != facts + factCount; }
+
 Fact Summary::pick(const uint32_t random, const Fact last) const {
   if (factCount == 0) return Fact::None;
   const Fact* const end = facts + factCount;
@@ -90,6 +92,7 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
 
   uint32_t previousWeek = 0;
   for (int day = 0; day < 7; ++day) {
+    out.daySeconds[day] = daySeconds[day];
     out.weekSeconds += daySeconds[day];
     previousWeek += daySeconds[day + 7];
   }
@@ -102,6 +105,7 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   out.favouriteHour = static_cast<uint8_t>(std::max_element(hourSeconds, hourSeconds + 24) - hourSeconds);
   if (bookProgress >= 300 && bookSeconds >= 1200 && last->toBp < 9900) {
     out.secondsLeft = static_cast<uint32_t>(static_cast<uint64_t>(bookSeconds) * (10000 - last->toBp) / bookProgress);
+    out.speedBp = static_cast<uint16_t>(static_cast<uint64_t>(bookProgress) * 3600 / bookSeconds);
   }
 
   const auto add = [&out](const Fact fact) { out.facts[out.factCount++] = fact; };

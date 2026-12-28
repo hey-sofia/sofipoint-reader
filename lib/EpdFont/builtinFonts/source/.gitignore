@@ -2,6 +2,8 @@
 # Fonts like NotoSansCJK are downloaded on demand by build-sd-fonts.py.
 *
 !.gitignore
+!Jost/
+!Jost/**
 !NotoSerif/
 !NotoSerif/**
 !NotoSans/
@@ -12,5 +14,7 @@
 !NotoSansHebrew/**
 !OpenDyslexic/
 !OpenDyslexic/**
+!Righteous/
+!Righteous/**
 !Ubuntu/
 !Ubuntu/**

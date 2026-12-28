@@ -133,6 +133,7 @@ constexpr auto SLEEP_SCREEN_VALUES = [] {
   values[S::QUICK_RESUME] = StrId::STR_QUICK_RESUME;
   values[S::TRANSPARENT_CUSTOM] = StrId::STR_TRANSPARENT;
   values[S::COVER_TRANSPARENT] = StrId::STR_COVER_TRANSPARENT;
+  values[S::CHATTY_DOG] = StrId::STR_CHATTY_DOG;
   return values;
 }();
 

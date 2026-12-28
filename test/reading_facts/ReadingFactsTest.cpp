@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <vector>
 
 #include "util/ReadingFacts.h"
@@ -18,9 +17,7 @@ Session at(const int daysAgo, const int hour, const uint32_t minutes, const uint
 Summary run(const std::vector<Session>& sessions, const int64_t now = NOW, const bool complete = true) {
   return summarize(sessions.data(), sessions.size(), now, complete);
 }
-bool has(const Summary& s, const Fact fact) {
-  return std::find(s.facts, s.facts + s.factCount, fact) != s.facts + s.factCount;
-}
+bool has(const Summary& s, const Fact fact) { return s.has(fact); }
 }  // namespace
 
 TEST(ReadingFacts, EmptyLogHasNoFacts) {
@@ -68,6 +65,8 @@ TEST(ReadingFacts, ReadingPastMidnightCountsForBothDays) {
   const Summary s = run({at(2, 23, 120), at(0, 9, 5)});
   EXPECT_EQ(s.streakDays, 3);
   EXPECT_EQ(s.weekSeconds, 125u * 60);
+  const std::vector<uint32_t> days(std::begin(s.daySeconds), std::end(s.daySeconds));
+  EXPECT_EQ(days, (std::vector<uint32_t>{300, 3600, 3600, 0, 0, 0, 0}));
 }
 
 TEST(ReadingFacts, StartedBooksGiveFactsWithoutAnyHistory) {
@@ -115,8 +114,10 @@ TEST(ReadingFacts, TimeLeftUsesOnlyThisBookAndSkipsJumps) {
   const Summary s =
       run({at(3, 20, 600, 0, 9000, 2), at(2, 20, 30, 1000, 1500), at(1, 20, 1, 1500, 6000), at(0, 20, 30, 2000, 2500)});
   EXPECT_EQ(s.secondsLeft, 3600u * 7500 / 1000);
+  EXPECT_EQ(s.speedBp, 1000);
   EXPECT_TRUE(has(s, Fact::TimeLeft));
   EXPECT_EQ(run({at(1, 20, 60, 0, 5000), at(0, 20, 60, 5000, 9950)}).secondsLeft, 0u);
+  EXPECT_EQ(run({at(0, 20, 60)}).speedBp, 0);
 }
 
 TEST(ReadingFacts, BetterWeekNeedsAnEarlierWeek) {

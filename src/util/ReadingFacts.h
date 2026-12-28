@@ -24,6 +24,8 @@ struct Summary {
   uint16_t streakDays = 0;      // up to today, or yesterday when nothing was read today
   bool streakMayBeLonger = false;
   uint8_t favouriteHour = 0;
+  uint32_t daySeconds[7] = {};  // today first
+  uint16_t speedBp = 0;         // progress per hour in the book read last, 0 when unknown
 
   uint8_t bookPercent = 0;  // of the unfinished book opened last
   uint8_t openBooks = 0;    // recent books that are started and not finished
@@ -35,6 +37,7 @@ struct Summary {
   // Call for each recent book, the last opened first. A negative percentage means unknown.
   void addBook(int percent);
   void remove(Fact fact);
+  bool has(Fact fact) const;
   // Any fact but `last`, unless it is the only one. None without facts.
   Fact pick(uint32_t random, Fact last) const;
 };

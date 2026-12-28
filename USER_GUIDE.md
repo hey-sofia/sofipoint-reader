@@ -217,9 +217,10 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Sleep Screen**: Which sleep screen to display when the device sleeps:
   
-  - "Dark" (default) - The SofiPoint dog on a dark background, with a fact about your reading
+  - "Dark" (default) - The default dark Crosspoint logo sleep screen
   - "Light" - The same default sleep screen, on a white background
   - "Custom" - Custom images from the SD card; see [Sleep Screen](#37-sleep-screen) below for more information
+  - "Chatty dog" - The SofiPoint dog with facts about your reading; see [Sleep Screen](#37-sleep-screen) below
   - "Cover" - The book cover image
   - "None" - A blank screen
   - "Cover + Custom" - The book cover image while actively reading, falls back to "Custom" behavior otherwise
@@ -607,20 +608,24 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 
 | Mode               | Behavior                                                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Dark** (default) | The SofiPoint dog on a dark background, with a fact about your reading (see below).                                          |
-| **Light**          | The same screen on a white background.                                                                                       |
+| **Dark** (default) | The CrossPoint logo on a dark background.                                                                                    |
+| **Light**          | The CrossPoint logo on a white background.                                                                                   |
 | **Custom**         | A custom image from the SD card (see below). Falls back to **Dark** if no custom image is found.                             |
 | **Cover**          | The cover of the currently open book. Falls back to **Dark** if no book is open.                                             |
 | **Cover + Custom** | The cover of the currently open book, shown only while actively reading. Falls back to **Custom** behavior when not reading. |
 | **Transparent**    | A BMP or PNG overlay drawn over the current screen. Supports PNG and 32-bit BGRA alpha transparency, and treats white as transparent in regular BMPs. Falls back to **Dark** if no valid overlay image is found. |
 | **Cover + Transparent** | The **Transparent** overlay drawn over the cover of the last opened book, from any screen. Falls back to **Transparent** behavior if there is no book cover, and to the plain cover if no valid overlay image is found. |
 | **None**           | A blank screen.                                                                                                              |
+| **Chatty dog**     | The SofiPoint dog on TV or in space, with facts about your reading (see below).                                              |
 
 #### Reading facts
 
-On the **Dark** and **Light** screens, the dog tells you something about your recent reading, such as your longest sitting, the hour you read the most, or how long is left in your last book. It picks a different fact each time if there is more than one. Up to two small lines at the bottom show how many days in a row you have read, and your reading time in the last 7 days.
+The **Chatty dog** screen has two scenes, which take turns:
 
-How far you are in your book, and how many recent books you have started, are known right away. The other facts appear once there is enough history for them. If they never do, check that the clock is set. With nothing to tell, the dog just says "Zzz...".
+- **On TV**: the dog tells you something about your recent reading, such as your longest sitting, the hour you read the most, or how long is left in your last book. It picks a different fact each time if there is more than one. The channel number is the hour you read the most, and the bars show your reading on each of the last 7 days, compared with the best of them.
+- **In space**: a rocket shows how far you are in your book. The panel below it has the percentage, the reading time left and your speed. This scene needs a book that you have started and not finished.
+
+How far you are in your book, and how many recent books you have started, are known right away. The other facts appear once there is enough history for them. If they never do, check that the clock is set. With nothing to tell, the TV is off air.
 
 The history comes from the reading sessions that the device saves on the SD card (`/.crosspoint/reading_sessions.jsonl`). They are worked out on the device, and the screen never shows the book's title. If you use CrossPoint Sync, it can also upload these sessions, without titles or paths: see [Syncing While Reading](#syncing-while-reading).
 
