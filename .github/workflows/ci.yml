@@ -1,9 +1,17 @@
 name: CI (build)
 
+# Documentation-only changes cannot affect the firmware or its tests.
 on:
   push:
     branches: [develop]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+
+# A new push to a pull request replaces its older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -94,35 +102,10 @@ jobs:
       matrix:
         # Short board-specific names keep pull-request artifacts easy to identify.
         # The release workflow applies the published crosspoint-<version>-<device>.bin names.
+        # SofiPoint only targets the X3/X4 build; release.yml still builds every device.
         include:
           - env: default
             asset: firmware.bin
-          - env: sticky
-            asset: firmware-sticky.bin
-          - env: x4pro
-            asset: firmware-x4pro.bin
-          - env: x4c
-            asset: firmware-x4c.bin
-          - env: papermono
-            asset: firmware-papermono.bin
-          - env: metalio_eink4
-            asset: firmware-metalio_eink4.bin
-          - env: eego_a4
-            asset: firmware-eego_a4.bin
-          - env: picco
-            asset: firmware-picco.bin
-          - env: metalio_eink4_plus
-            asset: firmware-metalio_eink4_plus.bin
-          - env: onepage
-            asset: firmware-onepage.bin
-          - env: ws397
-            asset: firmware-ws397.bin
-          - env: m5paper_v11
-            asset: firmware-m5paper_v11.bin
-          - env: lilygo_t5s3
-            asset: firmware-lilygo_t5s3.bin
-          - env: papers3
-            asset: firmware-papers3.bin
     env:
       PIO_CORE_VERSION: ${{ matrix.env == 'metalio_eink4_plus' && '6.2.0' || '6.1.19' }}
     steps:
