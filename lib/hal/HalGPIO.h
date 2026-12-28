@@ -45,6 +45,18 @@ class HalGPIO {
 
   bool lastUsbConnected = false;
   bool usbStateChanged = false;
+#if FREEINK_DEVICE_X3
+  // X3 USB detection reads the fuel gauge over I2C, so update() does it once a second.
+  static constexpr unsigned long USB_POLL_X3_MS = 1000;
+  // A USB host sends one start-of-frame (SOF) per ms. Samples closer than this could compare equal.
+  static constexpr unsigned long SOF_SAMPLE_MS = 10;
+  unsigned long usbLastPollMs = 0;
+  unsigned long sofLastSampleMs = 0;
+  uint16_t lastSofFrame = 0;
+  uint8_t sofSamples = 0;  // stops at 2: from then on usbHostActive is a real answer
+  bool usbHostActive = false;
+  void sampleUsbHost(unsigned long now);
+#endif
   uint8_t previousCapacitivePageButtons = 0;
   bool capacitivePagePressed = false;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
@@ -173,6 +185,14 @@ class HalGPIO {
 
   // Check if USB is connected
   bool isUsbConnected() const;
+
+#if FREEINK_DEVICE_X3
+  // X3: true while light sleep could cut a USB link, from the last update(). Counts a live host
+  // as well as charging: a full battery or a data-only cable draws no charge current.
+  bool usbBlocksLightSleep() const { return sofSamples < 2 || usbHostActive || lastUsbConnected; }
+  // A raw button change still waits for its second, confirming sample.
+  bool isDebouncePending() const { return inputMgr.isDebouncePending(); }
+#endif
 
   // Whether a cold boot with no USB detected can be trusted to mean a held
   // power button (Xteink-style button-energized rail with reliable USB

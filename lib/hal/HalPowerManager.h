@@ -6,6 +6,7 @@
 #include <Logging.h>
 #include <freertos/semphr.h>
 
+#include <atomic>
 #include <cassert>
 
 #include "HalGPIO.h"
@@ -25,6 +26,21 @@ class HalPowerManager {
   LockMode currentLockMode = None;
   SemaphoreHandle_t modeMutex = nullptr;  // Protect access to currentLockMode
 
+#if FREEINK_DEVICE_X3
+  // Keeps one task's wake sources from being disarmed by the other: the main loop and the render
+  // task (in a BUSY wait) both light-sleep.
+  SemaphoreHandle_t sleepMutex = nullptr;
+  std::atomic<bool> radioActive{false};
+  std::atomic<uint32_t> mainLoopIterations{0};
+  std::atomic<bool> mainLoopBlocked{false};
+  TaskHandle_t mainLoopTask = nullptr;
+
+  bool lightSleepAllowed(const HalGPIO& gpio) const;
+  // Sleeps until the timer, the power button, or busyPin (if >= 0) leaving busyLevel.
+  // The caller holds sleepMutex.
+  bool lightSleepSlice(unsigned long ms, int8_t busyPin, uint8_t busyLevel) const;
+#endif
+
  public:
 #if BOARD_HAS_PSRAM
   static constexpr int LOW_POWER_FREQ = 80;  // MHz
@@ -33,11 +49,35 @@ class HalPowerManager {
 #endif
   static constexpr unsigned long IDLE_POWER_SAVING_MS = 3000;  // ms
   static constexpr unsigned long BATTERY_POLL_MS = 1500;       // ms
+#if FREEINK_DEVICE_X3
+  // X3 idle steps: low clock first, then light sleep between input polls.
+  static constexpr unsigned long X3_IDLE_DOWNCLOCK_MS = 500;
+  static constexpr unsigned long X3_IDLE_LIGHT_SLEEP_MS = 1000;
+  static constexpr unsigned long LIGHT_SLEEP_SLICE_MS = 50;
+  // Shorter during a refresh, so the main loop still samples the buttons often enough.
+  static constexpr unsigned long BUSY_SLEEP_SLICE_MS = 20;
+#endif
 
   void begin();
 
   // Control CPU frequency for power saving
   void setPowerSaving(bool enabled);
+
+#if FREEINK_DEVICE_X3
+  // X3 only. Light-sleeps for one LIGHT_SLEEP_SLICE_MS between input polls. Returns false without
+  // sleeping while a Lock is held, a radio is on or USB is in use; the caller then delays instead.
+  bool lightSleep(const HalGPIO& gpio) const;
+  // X3 only. EpdBus slice hook: sleeps through part of a panel refresh.
+  bool busyWaitSlice(int8_t busyPin, uint8_t busyLevel) const;
+  // Bluetooth is starting, running or stopping: light sleep would cut it off.
+  void setRadioActive(bool active) { radioActive.store(active); }
+  // The main loop finished a pass. busyWaitSlice() waits for one, so buttons are read mid-refresh.
+  void noteMainLoopIteration() { mainLoopIterations.fetch_add(1); }
+  // The main loop is waiting for a render, so busyWaitSlice() must not wait for the loop.
+  void setMainLoopBlocked(bool blocked) {
+    if (xTaskGetCurrentTaskHandle() == mainLoopTask) mainLoopBlocked.store(blocked);
+  }
+#endif
 
   // Setup wake up GPIO and enter deep sleep
   // Should be called inside main loop() to handle the currentLockMode

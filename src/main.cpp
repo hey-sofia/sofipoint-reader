@@ -354,6 +354,9 @@ void restartIntoBook() { silentRestartToReader(); }
 // The radio needs a steady clock while it is up or changing state.
 void holdFullSpeed(const bool hold) {
   holdsCpu.store(hold);
+#if FREEINK_DEVICE_X3
+  powerManager.setRadioActive(hold);
+#endif
   if (hold) powerManager.setPowerSaving(false);
 }
 
@@ -864,6 +867,13 @@ void setup() {
   halTiltSensor.begin();
   halClock.begin();
 
+#if FREEINK_DEVICE_X3
+  if (gpio.deviceIsX3()) {
+    display.setBusyWaitSliceHook(
+        [](const int8_t busyPin, const uint8_t busyLevel) { return powerManager.busyWaitSlice(busyPin, busyLevel); });
+  }
+#endif
+
 #if FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3
   LOG_INF("MAIN", "Hardware detect: %s", gpio.deviceIsX3() ? "X3" : "X4");
 #else
@@ -1131,6 +1141,34 @@ static bool parseSerialNumber(const char* start, const char* end, long& value) {
   errno = 0;
   value = strtol(start, &next, 10);
   return next != start && next == end && errno != ERANGE && value >= 0;
+}
+#endif
+
+// delay() for the main loop. The X3 can light-sleep during a refresh, which stops the tick that
+// delay() counts but not millis(): delay(10) could then last 100 ms or more and miss button presses.
+static void loopDelay(const unsigned long ms) {
+#if FREEINK_DEVICE_X3
+  if (gpio.deviceIsX3()) {
+    const unsigned long start = millis();
+    while (millis() - start < ms) vTaskDelay(1);
+    return;
+  }
+#endif
+  delay(ms);
+}
+
+#if FREEINK_DEVICE_X3
+static void idleDelayX3(const unsigned long idleMs) {
+  if (idleMs >= HalPowerManager::X3_IDLE_LIGHT_SLEEP_MS) {
+    // Full clock for the few ms awake per slice: finishing sooner costs less than running at 10 MHz.
+    powerManager.setPowerSaving(false);
+    // A press needs two samples, so poll fast until a button change is confirmed. A held power
+    // button would end every sleep at once and leave this loop spinning.
+    if (!gpio.isDebouncePending() && !gpio.isPowerButtonPhysicallyPressed() && powerManager.lightSleep(gpio)) return;
+  } else if (idleMs >= HalPowerManager::X3_IDLE_DOWNCLOCK_MS) {
+    powerManager.setPowerSaving(true);
+  }
+  loopDelay(10);
 }
 #endif
 
@@ -1467,6 +1505,9 @@ void loop() {
   const unsigned long activityStartTime = millis();
   activityManager.loop();
   const unsigned long activityDuration = millis() - activityStartTime;
+#if FREEINK_DEVICE_X3
+  powerManager.noteMainLoopIteration();
+#endif
   // Time blocked in the activity (e.g. a synchronous download) is not idle
   // time, so it is not counted toward auto-sleep.
   lastActivityTime += activityDuration;
@@ -1484,7 +1525,7 @@ void loop() {
     RenderLock lock(RenderLock::Mode::Try);
     if (!lock.ownsLock()) {
       // Let rendering advance without treating lock contention as idle.
-      delay(10);
+      loopDelay(10);
       return;
     }
     skipLoopDelay = activityManager.skipLoopDelay();
@@ -1497,6 +1538,12 @@ void loop() {
     powerManager.setPowerSaving(false);  // Make sure we're at full performance when skipLoopDelay is requested
     yield();                             // Give FreeRTOS a chance to run tasks, but return immediately
   } else {
+#if FREEINK_DEVICE_X3
+    if (gpio.deviceIsX3() && !pageturner::holdsCpu.load()) {
+      idleDelayX3(millis() - lastActivityTime);
+      return;
+    }
+#endif
     if (millis() - lastActivityTime >= HalPowerManager::IDLE_POWER_SAVING_MS && !pageturner::holdsCpu.load()) {
       // If we've been inactive for a while, increase the delay to save power
       powerManager.setPowerSaving(true);  // Lower CPU frequency after extended inactivity

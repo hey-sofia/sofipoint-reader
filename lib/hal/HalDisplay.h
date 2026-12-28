@@ -125,6 +125,10 @@ class HalDisplay {
 
   // Power management
   void deepSleep();
+  // Replaces the BUSY poll delay on long waits (contract: EpdBus::setBusyWaitSliceHook).
+  void setBusyWaitSliceHook(bool (*sliceHook)(int8_t busyPin, uint8_t busyLevel)) {
+    einkDisplay.setBusyWaitSliceHook(sliceHook);
+  }
   // How light the panel's four image gray levels look (black, dark, light, white; 0-255).
   void imageGrayLevels(uint8_t levels[4]) const { einkDisplay.imageGrayLevels(levels); }
   // Measures and records VCOM_DC where the panel supports it (EEGO A4). Takes
