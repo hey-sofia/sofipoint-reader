@@ -1389,11 +1389,6 @@ void loop() {
     lastActivityTime = millis();         // Reset inactivity timer
     powerManager.setPowerSaving(false);  // Restore normal CPU frequency on user activity
   }
-  // Deep sleep turns USB off, so auto-sleep waits until the computer has been gone for the full timeout.
-  static unsigned long lastUsbHostTime = 0;
-#if FREEINK_DEVICE_X3
-  if (gpio.deviceIsX3() && gpio.isUsbHostConnected()) lastUsbHostTime = millis();
-#endif
 
   static bool screenshotButtonsReleased = true;
   static bool screenshotComboActive = false;
@@ -1443,8 +1438,16 @@ void loop() {
 #else
   const unsigned long sleepTimeoutMs = SETTINGS.getSleepTimeoutMs();
 #endif
-  if (sleepTimeoutMs > 0 && millis() - lastActivityTime >= sleepTimeoutMs &&
-      millis() - lastUsbHostTime >= sleepTimeoutMs) {
+  bool usbHoldsSleep = false;
+#if FREEINK_DEVICE_X3
+  // Deep sleep turns USB off, so auto-sleep waits until the computer has been gone for the full
+  // timeout. The panel stays powered meanwhile, so the wait ends after an hour without use.
+  static constexpr unsigned long USB_HOLD_MAX_IDLE_MS = 60UL * 60 * 1000;
+  static unsigned long lastUsbHostTime = 0;
+  if (gpio.isUsbHostConnected()) lastUsbHostTime = millis();
+  usbHoldsSleep = millis() - lastActivityTime < USB_HOLD_MAX_IDLE_MS && millis() - lastUsbHostTime < sleepTimeoutMs;
+#endif
+  if (sleepTimeoutMs > 0 && millis() - lastActivityTime >= sleepTimeoutMs && !usbHoldsSleep) {
     LOG_DBG("SLP", "Auto-sleep triggered after %lu ms of inactivity", sleepTimeoutMs);
     enterDeepSleep(true);
     // This should never be hit as `enterDeepSleep` calls esp_deep_sleep_start

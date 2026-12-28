@@ -53,4 +53,5 @@ book titles and search text, so do not publish it.
 ## 5. Hand over
 
 List what to check by hand on the device. A successful start does not prove that
-a feature works. Light sleep is off while USB is connected, so test it unplugged.
+a feature works. While a computer is connected, light sleep is off and auto-sleep
+waits for up to an hour, so test both unplugged.
