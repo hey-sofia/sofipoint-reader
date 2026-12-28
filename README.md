@@ -1,10 +1,12 @@
-# CrossPoint Reader
+# SofiPoint Reader
 
 [![Fund contributors](https://img.shields.io/badge/%F0%9F%91%91_Fund_contributors-royalty.dev-BB953A?style=for-the-badge&labelColor=1a1a1a)](https://app.royalty.dev/crosspoint-reader/crosspoint-reader)
 
-CrossPoint is open-source e-reader firmware - community-built, fully hackable, free forever. It's maintained by a growing community of developers and readers who believe your device should do what you want - not what a manufacturer decided for you.
+SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader), the open-source, community-built e-reader firmware. It is developed for the Xteink X3 and is not an official CrossPoint release.
 
-### Now running on:
+Most of the code and documentation comes from CrossPoint, so links to its website, releases and community still point there.
+
+### Devices supported by CrossPoint:
 
 - **ESP32C3-based** Xteink X4 and X3.
 - **ESP32S3-based** Xteink X4Pro and X4Classic, Seeed reTerminal Sticky, M5PaperMono, Metalio E-Ink 4, EEGOREAD A4, Boox Picco and the Waveshare ESP32-S3-ePaper-3.97 dev board.
@@ -16,7 +18,7 @@ Check [our Devices page](https://crosspointreader.com/devices) for the full list
 
 > If you're planning to buy an Xteink device, consider purchasing an **X3/X4 Developer Edition** through https://crosspointreader.com. CrossPoint receives a small share of each sale, helping fund development costs.
 
-## What can CrossPoint do?
+## What can SofiPoint do?
 
 - **Reader engine**: EPUB 2/3 rendering with embedded-style option, image handling, hyphenation, kerning, adaptive table layouts, native CJK ruby annotations, chapter navigation, footnotes, bookmarks, dictionary lookups ([StarDict](docs/dictionary.md)), go-to-percent, auto page turn, orientation control, focus reading, KOReader progress sync and more.
 
@@ -87,6 +89,8 @@ USB port or browser before assuming the device is locked. Only reach for the unl
 > the firmware you flashed doesn't support OTA, **there is no way out**.
 
 ## Install firmware
+
+> The web installer and the releases linked below install **CrossPoint**, not SofiPoint. To install SofiPoint, build it yourself: see [Development quick start](#development-quick-start).
 
 ### Web installer (recommended)
 
@@ -178,8 +182,8 @@ Conversion runs the firmware repo's `lib/EpdFont/scripts/fontconvert_sdcard.py` 
 ### Setup
 
 ```bash
-git clone --recursive https://github.com/crosspoint-reader/crosspoint-reader
-cd crosspoint-reader
+git clone --recursive https://github.com/hey-sofia/sofipoint-reader
+cd sofipoint-reader
 
 # if cloned without --recursive:
 git submodule update --init --recursive
@@ -244,7 +248,7 @@ Minor adjustments may be required for Windows.
 
 ## Internals
 
-CrossPoint Reader is pretty aggressive about caching data down to the SD card to minimise RAM usage. The ESP32-C3 only has ~380KB of usable RAM, so we have to be careful. A lot of the decisions made in the design of the firmware were based on this constraint.
+SofiPoint Reader is pretty aggressive about caching data down to the SD card to minimise RAM usage. The ESP32-C3 only has ~380KB of usable RAM, so we have to be careful. A lot of the decisions made in the design of the firmware were based on this constraint.
 
 ### Data caching
 
@@ -302,4 +306,4 @@ Want to build your own device? Be sure to check out the [Silkscreen](https://sil
 
 ---
 
-CrossPoint Reader is **not affiliated with Xteink or any device manufacturer**.
+SofiPoint Reader is **not affiliated with Xteink or any device manufacturer**.
