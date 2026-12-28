@@ -17,6 +17,9 @@ serve as review rubrics. Keep them short, anchor them on durable API/type/file
 names, and avoid line-number references that drift. Edit the skill at its new
 home rather than restoring `.skills/` or duplicating the root policy.
 
+To offer a skill as a Claude Code command, link it from `.claude/skills/<name>`
+and add an exception for it in `.gitignore`. Only `flash-x3` is linked today.
+
 ## Rules
 
 - `environment.md`: host detection, PlatformIO, and local configuration
