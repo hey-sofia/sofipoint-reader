@@ -18,6 +18,8 @@ class Epub {
     std::string title;
   };
 
+  static constexpr const char* UNREADABLE = "<unreadable>";
+
   explicit Epub(std::vector<std::string> spineContents, std::vector<std::string> titles = {})
       : spineContents(std::move(spineContents)), titles(std::move(titles)) {}
 
@@ -52,6 +54,7 @@ class Epub {
       }
 
       const auto& contents = spineContents[spineIndex];
+      if (contents == UNREADABLE) return false;
       size_t offset = 0;
       while (offset < contents.size()) {
         const size_t size = std::min(chunkSize, contents.size() - offset);

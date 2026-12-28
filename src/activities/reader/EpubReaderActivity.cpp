@@ -1258,6 +1258,7 @@ void EpubReaderActivity::jumpToPercent(int percent) {
   {
     RenderLock lock;
     clearDeferredReposition();
+    clearPendingJumps();
     bookFinished = false;  // an explicit jump resumes reading, even inside the last chapter
     currentSpineIndex = targetSpineIndex;
     nextPageNumber = 0;
@@ -1271,6 +1272,8 @@ void EpubReaderActivity::applyProgressChange(const ProgressChangeResult& sync) {
   if (sync.hasVisibleTextOffset && sync.spineIndex >= 0 && sync.spineIndex < epub->getSpineItemsCount()) {
     RenderLock lock;
     clearDeferredReposition();
+    clearPendingJumps();
+    bookFinished = false;  // an explicit jump resumes reading, even inside the last chapter
     const auto page = section && currentSpineIndex == sync.spineIndex
                           ? section->getPageForVisibleTextOffset(sync.visibleTextOffset)
                           : std::nullopt;
@@ -1303,6 +1306,7 @@ void EpubReaderActivity::applyProgressChange(const ProgressChangeResult& sync) {
 
   RenderLock lock;
   clearDeferredReposition();
+  clearPendingJumps();
 
   if (currentSpineIndex != targetSpineIndex) {
     currentSpineIndex = targetSpineIndex;
@@ -1427,6 +1431,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
             const auto& chapterResult = std::get<ChapterResult>(result.data);
             RenderLock lock;
             clearDeferredReposition();
+            clearPendingJumps();
             currentSpineIndex = chapterResult.spineIndex;
             pendingAnchor = chapterResult.anchor;
             nextPageNumber = 0;
@@ -1489,11 +1494,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
             return;
           }
           clearDeferredReposition();
-          // A jump left by a failed chapter build would override the last page on the way back.
-          pendingPercentJump = false;
-          pendingOffsetJump.reset();
-          pendingAnchor.clear();
-          pendingPageJump.reset();
+          clearPendingJumps();
           automaticPageTurnActive = false;
           currentSpineIndex = epub->getSpineItemsCount();
           // Frees a chapter build still in progress.
@@ -2372,6 +2373,14 @@ bool EpubReaderActivity::applyDeferredReposition() {
 void EpubReaderActivity::clearDeferredReposition() {
   cachedChapterTotalPageCount = 0;
   cachedVisibleTextOffset.reset();
+}
+
+// A jump left by a failed chapter build would override the next one.
+void EpubReaderActivity::clearPendingJumps() {
+  pendingPercentJump = false;
+  pendingOffsetJump.reset();
+  pendingAnchor.clear();
+  pendingPageJump.reset();
 }
 
 bool EpubReaderActivity::saveProgress(int spineIndex, int currentPage, int pageCount) {
@@ -3514,6 +3523,7 @@ void EpubReaderActivity::handleOverlayInput() {
       if (item.spineIndex != -1) {
         RenderLock lock;
         clearDeferredReposition();
+        clearPendingJumps();
         currentSpineIndex = item.spineIndex;
         pendingAnchor = item.anchor;
         nextPageNumber = 0;
@@ -3831,6 +3841,7 @@ void EpubReaderActivity::navigateToHref(const std::string& hrefStr, const bool s
   {
     RenderLock lock;
     clearDeferredReposition();
+    clearPendingJumps();
     pendingAnchor = std::move(anchor);
     currentSpineIndex = targetSpineIndex;
     nextPageNumber = 0;
@@ -4126,19 +4137,30 @@ void EpubReaderActivity::startInBookSearch(std::string initialQuery) {
     const auto end = rawQuery.find_last_not_of(" \t\r\n");
     std::string query = rawQuery.substr(start, end - start + 1);
 
+    // The search blocks the main loop, so it reads the buttons itself.
+    const auto backReleased = [](void* ctx) {
+      const auto& input = *static_cast<const MappedInputManager*>(ctx);
+      input.update(true);
+      return input.wasReleased(MappedInputManager::Button::Back);
+    };
     EpubSearchOutput searchOutput;
     bool found = false;
     {
       RenderLock lock;
+      // At the end of the book, the last drawn page may belong to another chapter.
       const uint32_t startOffset =
-          cachedVisibleTextOffset.has_value() ? *cachedVisibleTextOffset : currentPageVisibleOffset.value_or(0);
+          cachedVisibleTextOffset.value_or(isAtEndOfBook() ? 0 : currentPageVisibleOffset.value_or(0));
       GUI.drawPopup(renderer, tr(STR_SEARCHING));
       found = EpubSearch::search(*epub, query, searchOutput, currentSpineIndex, startOffset,
-                                 EpubSearch::DEFAULT_MAX_RESULTS);
-      if (!found) {
+                                 EpubSearch::DEFAULT_MAX_RESULTS, backReleased, &mappedInput);
+      if (!found && !searchOutput.cancelled) {
         renderer.clearScreen();
-        GUI.drawPopup(renderer, tr(STR_NO_MATCHES_FOUND));
+        GUI.drawPopup(renderer, searchOutput.readFailed ? tr(STR_SEARCH_READ_FAILED) : tr(STR_NO_MATCHES_FOUND));
       }
+    }
+    if (searchOutput.cancelled) {
+      startInBookSearch(std::move(query));
+      return;
     }
     if (!found) {
       delay(1200);

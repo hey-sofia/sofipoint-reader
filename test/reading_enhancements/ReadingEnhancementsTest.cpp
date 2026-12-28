@@ -288,3 +288,74 @@ TEST(InBookSearchTest, MatchesTypographicAndAsciiQuotesAlike) {
   EXPECT_TRUE(EpubSearch::searchHtml(html, "know\u2026", 0, other));
   EXPECT_FALSE(EpubSearch::searchHtml("<p>a\u2014b</p>", "a'b", 0, other));
 }
+
+TEST(InBookSearchTest, SkipsWholeCommentsAndTextBeforeTheBody) {
+  const std::string html =
+      "<?xml version=\"1.0\"?>\n<!DOCTYPE html>\n<html><head><title>word</title></head>\n"
+      "<body><!-- <p>hidden word</p> -> -- > --><p>a word</p><!----><!-- x ---><p>word</p></body></html>";
+  std::vector<EpubSearchResult> matches;
+  ASSERT_TRUE(EpubSearch::searchHtml(html, "word", 0, matches));
+  ASSERT_EQ(matches.size(), 2u);
+  EXPECT_EQ(matches[0].visibleTextOffset, 2u);
+  EXPECT_EQ(matches[0].preContext, "a ");
+  EXPECT_EQ(matches[1].visibleTextOffset, 6u);
+}
+
+TEST(InBookSearchTest, IgnoresSoftHyphensButCountsThemInOffsets) {
+  std::vector<EpubSearchResult> matches;
+  ASSERT_TRUE(
+      EpubSearch::searchHtml("<p>an ex&shy;am\xC2\xADple, aex\xC2\xAD"
+                             "ample</p>",
+                             "example", 0, matches));
+  ASSERT_EQ(matches.size(), 2u);
+  EXPECT_EQ(matches[0].visibleTextOffset, 3u);
+  EXPECT_EQ(matches[0].match, "example");
+  EXPECT_EQ(matches[1].visibleTextOffset, 15u);
+
+  // A failed partial match moves the start along with the kept text.
+  std::vector<EpubSearchResult> retried;
+  ASSERT_TRUE(
+      EpubSearch::searchHtml("<p>a\xC2\xAD"
+                             "aab</p>",
+                             "aab", 0, retried));
+  ASSERT_EQ(retried.size(), 1u);
+  EXPECT_EQ(retried[0].visibleTextOffset, 2u);
+
+  // Split around the start position, the match is still found once.
+  const Epub epub({"<p>ex\xC2\xAD\xC2\xAD\xC2\xAD"
+                   "ample</p>"},
+                  {"One"});
+  EpubSearchOutput out;
+  ASSERT_TRUE(EpubSearch::search(epub, "example", out, 0, /*startVisibleTextOffset=*/1));
+  ASSERT_EQ(out.results.size(), 1u);
+  EXPECT_EQ(out.results[0].visibleTextOffset, 0u);
+}
+
+TEST(InBookSearchTest, StopsWhenCancelled) {
+  const Epub epub({"<p>word</p>", "<p>word</p>", "<p>word</p>"}, {"One", "Two", "Three"});
+  int polls = 0;
+  const auto cancelSecond = [](void* ctx) { return ++*static_cast<int*>(ctx) == 2; };
+  EpubSearchOutput out;
+  EpubSearch::search(epub, "word", out, 0, 0, 100, cancelSecond, &polls);
+  EXPECT_TRUE(out.cancelled);
+  EXPECT_EQ(polls, 2);
+  EXPECT_EQ(out.results.size(), 2u);
+
+  // One long chapter is polled while it streams.
+  const Epub longChapter({"<p>" + std::string(200000, 'x') + " word</p>"}, {"One"});
+  polls = 0;
+  EXPECT_FALSE(EpubSearch::search(longChapter, "word", out, 0, 0, 100, cancelSecond, &polls));
+  EXPECT_TRUE(out.cancelled);
+  EXPECT_FALSE(out.readFailed);
+  EXPECT_EQ(polls, 2);
+}
+
+TEST(InBookSearchTest, ReportsUnreadableChaptersAndShortensLongTitles) {
+  const Epub epub({Epub::UNREADABLE, "<p>word</p>"}, {"One", std::string(95, 'a') + "\u00e9" + std::string(400, 'b')});
+  EpubSearchOutput out;
+  EXPECT_FALSE(EpubSearch::search(epub, "missing", out));
+  EXPECT_TRUE(out.readFailed);
+  ASSERT_TRUE(EpubSearch::search(epub, "word", out));
+  EXPECT_TRUE(out.readFailed && out.truncated);
+  EXPECT_EQ(out.chapterTitles[0], std::string(95, 'a'));
+}

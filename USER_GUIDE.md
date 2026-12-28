@@ -752,7 +752,7 @@ The list menu remembers the selected entry while the book stays open. If that en
 Available options include:
 
 - **Select Chapter** – Open the table of contents to jump to a specific chapter (see [Chapter Selection](#51-chapter-selection) below).
-- **Find in Book** – Search the current book for a word or phrase starting from your current reading position, then earlier in the current chapter and expanding outward to nearby chapters (nearest-first, up to 100 results), view matching passages with chapter title and surrounding context, and press **Confirm** to jump to a match.
+- **Find in Book** – Search the current book for a word or phrase. Results start at your current page, then cover the earlier part of the chapter, then the nearest chapters, up to 100 matches. Each one shows the chapter title and the text around the match; press **Confirm** to go to it. Press **Back** to stop a long search. Capital and small letters match for A–Z only, so type accented and non-Latin letters as they appear in the book. Straight and curly quotes match each other. A phrase can be missed if the book's file splits it across lines.
 - **Links and Footnotes** – Select an internal link on the current page. This option appears when the page contains links.
 - **Look Up** – Select a word on the current page and show its dictionary definition (see [docs/dictionary.md](docs/dictionary.md)). Requires a dictionary to be selected in **Settings → Reader → Dictionary**.
 - **Bluetooth Page Turner** – Toggle Bluetooth for the saved remote. This entry appears after pairing a remote in **Settings → Connectivity → Bluetooth Page Turner** and disappears if that selected remote is forgotten.
