@@ -1,0 +1,121 @@
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <vector>
+
+#include "util/ReadingFacts.h"
+
+using namespace readingFacts;
+
+namespace {
+constexpr int64_t MIDNIGHT = 20000 * 86400LL;
+constexpr int64_t NOW = MIDNIGHT + 23 * 3600;
+
+Session at(const int daysAgo, const int hour, const uint32_t minutes, const uint16_t from = 0, const uint16_t to = 0,
+           const uint32_t book = 1) {
+  return {MIDNIGHT - daysAgo * 86400LL + hour * 3600, book, minutes * 60, 0, from, to};
+}
+Summary run(const std::vector<Session>& sessions, const int64_t now = NOW, const bool complete = true) {
+  return summarize(sessions.data(), sessions.size(), now, complete);
+}
+bool has(const Summary& s, const Fact fact) {
+  return std::find(s.facts, s.facts + s.factCount, fact) != s.facts + s.factCount;
+}
+}  // namespace
+
+TEST(ReadingFacts, EmptyLogHasNoFacts) {
+  const Summary s = run({});
+  EXPECT_EQ(s.factCount, 0);
+  EXPECT_EQ(s.pick(7, Fact::None), Fact::None);
+}
+
+TEST(ReadingFacts, IgnoresSessionsFromAWrongClock) {
+  EXPECT_EQ(run({at(-3, 12, 50)}).weekSeconds, 0u);
+  EXPECT_EQ(run({at(0, 20, 50)}, 0).weekSeconds, 0u);
+}
+
+TEST(ReadingFacts, StreakMayEndYesterday) {
+  EXPECT_EQ(run({at(3, 21, 5), at(2, 21, 5), at(1, 21, 5)}).streakDays, 3);
+  EXPECT_EQ(run({at(3, 21, 5), at(1, 21, 5), at(0, 21, 5)}).streakDays, 2);
+  EXPECT_EQ(run({at(4, 21, 5), at(3, 21, 5), at(2, 21, 5)}).streakDays, 0);
+}
+
+TEST(ReadingFacts, LongStreakStopsAtTheWindow) {
+  std::vector<Session> sessions;
+  for (int day = 99; day >= 0; --day) sessions.push_back(at(day, 21, 5));
+  EXPECT_EQ(run(sessions).streakDays, 64);
+  EXPECT_TRUE(run(sessions).streakMayBeLonger);
+}
+
+TEST(ReadingFacts, IncompleteHistoryIsNotPresentedAsComplete) {
+  std::vector<Session> sessions;
+  for (int day = 10; day >= 0; --day) sessions.push_back(at(day, 21, day < 7 ? 20 : 15));
+  const Summary all = run(sessions);
+  EXPECT_FALSE(all.streakMayBeLonger);
+  EXPECT_TRUE(has(all, Fact::LongestSitting));
+  EXPECT_TRUE(has(all, Fact::BetterWeek));
+
+  const Summary part = run(sessions, NOW, false);
+  EXPECT_EQ(part.streakDays, 11);
+  EXPECT_TRUE(part.streakMayBeLonger);
+  EXPECT_FALSE(has(part, Fact::LongestSitting));
+  EXPECT_FALSE(has(part, Fact::BetterWeek));
+  EXPECT_EQ(part.weekSeconds, 7u * 1200);
+  EXPECT_EQ(run({at(3, 21, 20), at(0, 21, 20)}, NOW, false).weekSeconds, 0u);
+}
+
+TEST(ReadingFacts, ReadingPastMidnightCountsForBothDays) {
+  const Summary s = run({at(2, 23, 120), at(0, 9, 5)});
+  EXPECT_EQ(s.streakDays, 3);
+  EXPECT_EQ(s.weekSeconds, 125u * 60);
+}
+
+TEST(ReadingFacts, RemoveDropsOneFact) {
+  Summary s;
+  for (const Fact fact : {Fact::LongestSitting, Fact::TimeLeft, Fact::Streak}) s.facts[s.factCount++] = fact;
+  s.remove(Fact::TimeLeft);
+  s.remove(Fact::BetterWeek);
+  EXPECT_EQ(s.factCount, 2);
+  EXPECT_FALSE(has(s, Fact::TimeLeft));
+}
+
+TEST(ReadingFacts, DaysFollowLocalTime) {
+  // 23:30 UTC is already the next day at UTC+1.
+  Session late{MIDNIGHT - 1800, 1, 300, 60, 0, 0};
+  const Summary s = run({late});
+  EXPECT_EQ(s.streakDays, 1);
+  EXPECT_EQ(s.favouriteHour, 0);
+}
+
+TEST(ReadingFacts, FavouriteHourCountsTimeNotStarts) {
+  std::vector<Session> sessions(7, at(1, 8, 1));
+  sessions.push_back(at(0, 21, 100));  // 21:00 to 22:40
+  const Summary s = run(sessions);
+  EXPECT_EQ(s.favouriteHour, 21);
+  EXPECT_TRUE(has(s, Fact::FavouriteHour));
+}
+
+TEST(ReadingFacts, TimeLeftUsesOnlyThisBookAndSkipsJumps) {
+  const Summary s =
+      run({at(3, 20, 600, 0, 9000, 2), at(2, 20, 30, 1000, 1500), at(1, 20, 1, 1500, 6000), at(0, 20, 30, 2000, 2500)});
+  EXPECT_EQ(s.secondsLeft, 3600u * 7500 / 1000);
+  EXPECT_TRUE(has(s, Fact::TimeLeft));
+  EXPECT_EQ(run({at(1, 20, 60, 0, 5000), at(0, 20, 60, 5000, 9950)}).secondsLeft, 0u);
+}
+
+TEST(ReadingFacts, BetterWeekNeedsAnEarlierWeek) {
+  EXPECT_FALSE(has(run({at(1, 20, 60)}), Fact::BetterWeek));
+  EXPECT_TRUE(has(run({at(8, 20, 30), at(1, 20, 60)}), Fact::BetterWeek));
+  EXPECT_FALSE(has(run({at(8, 20, 60), at(1, 20, 30)}), Fact::BetterWeek));
+}
+
+TEST(ReadingFacts, PickNeverRepeatsWhenThereIsAChoice) {
+  Summary s;
+  for (const Fact fact : {Fact::LongestSitting, Fact::TimeLeft, Fact::Streak}) s.facts[s.factCount++] = fact;
+  for (uint32_t random = 0; random < 12; ++random) {
+    EXPECT_NE(s.pick(random, Fact::TimeLeft), Fact::TimeLeft);
+    EXPECT_NE(s.pick(random, Fact::Streak), Fact::Streak);
+  }
+  s.factCount = 1;
+  EXPECT_EQ(s.pick(5, Fact::LongestSitting), Fact::LongestSitting);
+}

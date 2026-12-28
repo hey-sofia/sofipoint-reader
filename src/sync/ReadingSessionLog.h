@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <string>
 
+#include "util/ReadingFacts.h"
+
 class SyncRequest;
 
 // Append-only history of measured reading sessions on the SD card
@@ -24,6 +26,14 @@ int64_t clockNow(bool* fromChip = nullptr);
 // startFromChip: startTime came from the clock chip (clockNow() set fromChip), so the line is marked clk.
 bool append(const std::string& document, const std::string& bookPath, const std::string& title, int64_t startTime,
             bool startFromChip, uint32_t seconds, uint16_t startProgressBp, uint16_t endProgressBp);
+
+struct Recent {
+  size_t count = 0;
+  bool complete = false;  // nothing older was left out
+  std::string lastPath;   // book of the newest session, empty when not recorded
+};
+// Copies the newest sessions into out, oldest first. Reads only the last 48 KB of the log.
+Recent readRecent(readingFacts::Session* out, size_t max);
 
 // Uploads sessions the configured account has not acknowledged, oldest first.
 // One call sends a bounded number; the rest follow on later syncs.

@@ -377,6 +377,35 @@ void sessionsUploadOnce() {
   assert(trustedBatch["items"][0]["started_at"] == 1700500000 && chipBatch["items"][0]["started_at"] == 1700600000);
 }
 
+void recentSessionsComeFromTheEndOfTheLog() {
+  auto& stored = fake::files["/.crosspoint/reading_sessions.jsonl"]->bytes;
+  stored.clear();
+  readingFacts::Session sessions[8];
+  assert(readingSessionLog::readRecent(sessions, 8).count == 0);
+
+  for (int i = 0; i < 3; ++i)
+    assert(readingSessionLog::append(document, book, "T", 1700000000 + i * 1000, false, 30, 100, 250));
+  const std::string broken = "{\"doc\":\"half a li\n";
+  stored.insert(stored.end(), broken.begin(), broken.end());
+  auto recent = readingSessionLog::readRecent(sessions, 8);
+  assert(recent.count == 3 && recent.complete && recent.lastPath == book);
+  assert(sessions[0].start == 1700000000 && sessions[2].start == 1700002000);
+  assert(sessions[0].seconds == 30 && sessions[0].fromBp == 100 && sessions[0].toBp == 250);
+
+  // Only the newest fit, still oldest first.
+  recent = readingSessionLog::readRecent(sessions, 2);
+  assert(recent.count == 2 && !recent.complete);
+  assert(sessions[0].start == 1700001000 && sessions[1].start == 1700002000);
+
+  // A log longer than the part that is read.
+  for (int i = 3; stored.size() < 100 * 1024; ++i)
+    assert(readingSessionLog::append(document, book, "T", 1700000000 + i * 1000, false, 30, 0, 0));
+  const auto many = std::make_unique<readingFacts::Session[]>(1000);
+  recent = readingSessionLog::readRecent(many.get(), 1000);
+  assert(recent.count > 100 && recent.count < 1000 && !recent.complete);
+  for (size_t i = 1; i < recent.count; ++i) assert(many[i].start == many[i - 1].start + 1000);
+}
+
 void summaryIsCutOnCharacterBoundary() {
   // 71 ASCII bytes and a two-byte character: a cut at 72 bytes would split it.
   assert(BookmarkUtil::sanitizeBookmarkSummary(std::string(71, 'a') + "\xC3\xA9").size() == 71);
@@ -390,6 +419,7 @@ int main() {
   bookmarksMerge();
   engineGatesEveryUpload();
   sessionsUploadOnce();
+  recentSessionsComeFromTheEndOfTheLog();
   summaryIsCutOnCharacterBoundary();
   puts("Sync extension tests passed");
 }

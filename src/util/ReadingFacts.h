@@ -1,0 +1,41 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+// Facts about recent reading for the sleep screen, worked out from the reading session log.
+namespace readingFacts {
+
+struct Session {
+  int64_t start = 0;  // Unix time
+  uint32_t book = 0;  // hash of the book's document id
+  uint32_t seconds = 0;
+  int16_t tzMinutes = 0;
+  uint16_t fromBp = 0;  // whole-book progress, 0..10000
+  uint16_t toBp = 0;
+};
+
+enum class Fact : uint8_t { None, LongestSitting, FavouriteHour, TimeLeft, BetterWeek, Streak };
+
+struct Summary {
+  uint32_t longestSeconds = 0;  // last 30 days
+  uint32_t weekSeconds = 0;     // last 7 days, today included
+  uint32_t secondsLeft = 0;     // in the book read last, at its measured speed
+  uint16_t streakDays = 0;      // up to today, or yesterday when nothing was read today
+  bool streakMayBeLonger = false;
+  uint8_t favouriteHour = 0;
+
+  static constexpr size_t MAX_FACTS = 5;
+  Fact facts[MAX_FACTS] = {};  // those with enough history behind them
+  uint8_t factCount = 0;
+
+  void remove(Fact fact);
+  // Any fact but `last`, unless it is the only one. None without facts.
+  Fact pick(uint32_t random, Fact last) const;
+};
+
+// Sessions in log order. Those dated after `now` came from a wrong clock and are ignored. Without
+// the complete history, facts that look back past the oldest session are left out.
+Summary summarize(const Session* sessions, size_t count, int64_t now, bool complete = true);
+
+}  // namespace readingFacts

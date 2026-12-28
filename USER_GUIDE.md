@@ -217,7 +217,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Sleep Screen**: Which sleep screen to display when the device sleeps:
   
-  - "Dark" (default) - The default dark Crosspoint logo sleep screen
+  - "Dark" (default) - The SofiPoint dog on a dark background, with a fact about your reading
   - "Light" - The same default sleep screen, on a white background
   - "Custom" - Custom images from the SD card; see [Sleep Screen](#37-sleep-screen) below for more information
   - "Cover" - The book cover image
@@ -607,14 +607,22 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 
 | Mode               | Behavior                                                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Dark** (default) | The CrossPoint logo on a dark background.                                                                                    |
-| **Light**          | The CrossPoint logo on a white background.                                                                                   |
+| **Dark** (default) | The SofiPoint dog on a dark background, with a fact about your reading (see below).                                          |
+| **Light**          | The same screen on a white background.                                                                                       |
 | **Custom**         | A custom image from the SD card (see below). Falls back to **Dark** if no custom image is found.                             |
 | **Cover**          | The cover of the currently open book. Falls back to **Dark** if no book is open.                                             |
 | **Cover + Custom** | The cover of the currently open book, shown only while actively reading. Falls back to **Custom** behavior when not reading. |
 | **Transparent**    | A BMP or PNG overlay drawn over the current screen. Supports PNG and 32-bit BGRA alpha transparency, and treats white as transparent in regular BMPs. Falls back to **Dark** if no valid overlay image is found. |
 | **Cover + Transparent** | The **Transparent** overlay drawn over the cover of the last opened book, from any screen. Falls back to **Transparent** behavior if there is no book cover, and to the plain cover if no valid overlay image is found. |
 | **None**           | A blank screen.                                                                                                              |
+
+#### Reading facts
+
+On the **Dark** and **Light** screens, the dog tells you something about your recent reading, such as your longest sitting, the hour you read the most, or how long is left in your last book. It picks a different fact each time if there is more than one. Up to two small lines at the bottom show how many days in a row you have read, and your reading time in the last 7 days.
+
+A fact only appears once there is enough history for it. Until then, the dog just says "Zzz...". If that never changes, check that the clock is set.
+
+The facts come from the reading sessions that the device saves on the SD card (`/.crosspoint/reading_sessions.jsonl`). They are worked out on the device, and the screen never shows the book's title. If you use CrossPoint Sync, it can also upload these sessions, without titles or paths: see [Syncing While Reading](#syncing-while-reading).
 
 #### Cover settings
 
