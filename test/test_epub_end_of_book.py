@@ -14,6 +14,7 @@ def between(start, end):
 
 page_turn = between("bool EpubReaderActivity::pageTurn(bool", "bool EpubReaderActivity::skipPages(")
 end_of_book = between("bool EpubReaderActivity::isAtEndOfBook()", "void EpubReaderActivity::onEndOfBookReplaced()")
+clear_jumps = between("void EpubReaderActivity::clearPendingJumps()", "bool EpubReaderActivity::saveProgress(int")
 toolbar = between("bool EpubReaderActivity::usesToolbarMenu()", "std::string EpubReaderActivity::currentChapterTitle()")
 mark_case = source.split("case EpubReaderMenuActivity::MenuAction::MARK_FINISHED: {", 1)[1]
 mark = "        {\n          RenderLock lock;" + mark_case.split("        {\n          RenderLock lock;", 1)[1].split(
@@ -77,6 +78,7 @@ struct EpubReaderActivity {
   int lastSavedSpineIndex = -1;
   bool lastSavedAtEnd = false;
   void clearDeferredReposition() {}
+  void clearPendingJumps();
   void requestUpdate() {}
   bool saveProgress(int spine, int, int) {
     if (saveFails) return false;
@@ -111,7 +113,7 @@ struct EpubReaderActivity {
   }
   bool at(int spine, int page) const { return currentSpineIndex == spine && section && section->currentPage == page; }
 };
-""" + page_turn + end_of_book + toolbar + r"""
+""" + page_turn + end_of_book + clear_jumps + toolbar + r"""
 int main() {
   // Turning past the last page and back keeps the page and leaves no jump for the next chapter.
   EpubReaderActivity turned;
