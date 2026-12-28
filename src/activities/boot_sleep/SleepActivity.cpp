@@ -896,7 +896,7 @@ void SleepActivity::renderCustomSleepScreen() const {
 void SleepActivity::renderDefaultSleepScreen() const {
   if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::TRANSPARENT_CUSTOM &&
       SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT) {
-    renderBlankSleepScreen();
+    clearBeforeSleepImage();
   }
 
   const auto pageWidth = renderer.getScreenWidth();
@@ -927,17 +927,21 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool pre
 
   LOG_DBG("SLP", "bitmap %d x %d, screen %d x %d", bitmap.getWidth(), bitmap.getHeight(), pageWidth, pageHeight);
   LOG_DBG("SLP", "drawing to %d x %d", x, y);
-  if (!preserveBackground) {
-    // Keep the popup visible through cover generation, then clean to white to prevent ghosting.
-    if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT) {
-      renderBlankSleepScreen();
-    }
-    renderer.clearScreen();
-  }
-
   const bool hasGreyscale = (bitmap.hasGreyscale() || (preserveBackground && overlayGrayCover)) &&
                             (preserveBackground || SETTINGS.sleepScreenCoverFilter ==
                                                        CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER);
+  if (!preserveBackground && hasGreyscale && overlayCover != &bitmap &&
+      SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT &&
+      renderGraySleepImageQuickly(bitmap, x, y, cropX, cropY)) {
+    return;
+  }
+  if (!preserveBackground) {
+    // Keep the popup visible through cover generation, then clean to white to prevent ghosting.
+    if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT) {
+      clearBeforeSleepImage();
+    }
+    renderer.clearScreen();
+  }
 
 #if CROSSPOINT_GRAY_UI
   // A plain, unfiltered cover that has real gray data goes up in the panel's
@@ -1224,6 +1228,49 @@ void SleepActivity::renderLastScreenSleepScreen() const {
   } else {
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   }
+}
+
+void SleepActivity::clearBeforeSleepImage() const {
+  if (display.supportsClearForRepaint()) {
+    display.clearForRepaint();
+  } else {
+    renderBlankSleepScreen();
+  }
+}
+
+bool SleepActivity::renderGraySleepImageQuickly(const Bitmap& bitmap, const int x, const int y, const float cropX,
+                                                const float cropY) const {
+  constexpr auto DIRECT = HalDisplay::GrayscaleMode::Direct;
+  if (!display.supportsClearForRepaint() || !renderer.grayscaleCapabilities(DIRECT).supported()) return false;
+  const size_t planeBytes = display.getBufferSize();
+  const auto lsbPlane = makeUniqueNoThrow<uint8_t[]>(planeBytes);
+  if (!lsbPlane) {
+    LOG_ERR("SLP", "OOM: sleep image plane (%u bytes)", static_cast<unsigned>(planeBytes));
+    return false;
+  }
+  const auto drawPlane = [&](const GfxRenderer::RenderMode plane) {
+    if (bitmap.rewindToData() != BmpReaderError::Ok) return false;
+    renderer.clearScreen(0xFF);
+    renderer.setRenderMode(plane);
+    return renderer.drawBitmap(bitmap, x, y, renderer.getScreenWidth(), renderer.getScreenHeight(), cropX, cropY);
+  };
+
+  // Direct mode shows nothing yet. It selects the plane encoding that drawPlane() needs.
+  bool ready = renderer.displayGrayscaleBase(DIRECT) && drawPlane(GfxRenderer::GRAYSCALE_LSB);
+  if (ready) {
+    memcpy(lsbPlane.get(), display.getFrameBuffer(), planeBytes);
+    display.clearForRepaint();
+    // The clear cancelled the pass, so start it again once the second plane is drawn.
+    ready = drawPlane(GfxRenderer::GRAYSCALE_MSB) && renderer.displayGrayscaleBase(DIRECT);
+  }
+  if (ready) {
+    display.copyGrayscaleLsbBuffers(lsbPlane.get());
+    renderer.copyGrayscaleMsbBuffers();
+    renderer.displayGrayBuffer();
+  }
+  renderer.setRenderMode(GfxRenderer::BW);
+  if (!ready) bitmap.rewindToData();
+  return ready;
 }
 
 void SleepActivity::renderBlankSleepScreen() const {

@@ -123,6 +123,11 @@ class HalDisplay {
   void setInverted(bool inverted);
   bool isInverted() const;
 
+  // Quick clear to white before a full repaint. Returns while the panel is still clearing: the
+  // next image can be drawn meanwhile, and the next display call waits for the clear.
+  bool supportsClearForRepaint() const { return einkDisplay.supportsClearForRepaint(); }
+  void clearForRepaint() { einkDisplay.clearForRepaint(); }
+
   // Power management
   void deepSleep();
   // Replaces the BUSY poll delay on long waits (contract: EpdBus::setBusyWaitSliceHook).
