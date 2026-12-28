@@ -28,6 +28,10 @@ lib/EpdFont/scripts/output/
 # Claude Code: keep local agent state out (worktrees, scheduled-task
 # locks, settings.local, scout CLEANUP.md).
 .claude/*
+# Shared skills are links to .agents/skills.
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/flash-x3
 /managed_components
 /.dummy
 /CMakeLists.txt
