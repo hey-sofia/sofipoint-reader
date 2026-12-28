@@ -55,6 +55,7 @@
 #include "WifiCredentialStore.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
+#include "activities/boot_sleep/PowerHint.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "components/UITheme.h"
 #include "components/icons/hiResIcons.h"
@@ -640,7 +641,9 @@ bool noteRunState(const RunState state) {
   if (written) stored = static_cast<uint8_t>(state);
   return written;
 }
+#endif
 
+#if FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_X3
 // Quick Resume and the transparent sleep screens draw over the page on screen.
 // A click cuts power and loses the framebuffer, so paint the page again first.
 // Outside a book the last screen is not recorded; Home stands in for it.
@@ -729,7 +732,12 @@ void enterDeepSleep(bool fromTimeout = false) {
   powerManager.startDeepSleep(gpio, wakeOnHeldButton);
 }
 
-void setupDisplayAndFonts(bool seamless = false) {
+// Only the first call does something: an X3 wake shows its moon before the fonts are loaded.
+void setupDisplay(const bool seamless) {
+  static bool ready = false;
+  if (ready) return;
+  ready = true;
+
 #if !FREEINK_MCU_C3
   // C3 resolves its controller in HalGPIO::begin() before SPI claims the
   // display pins. X4 Pro skips that C3-only path, so probe here before
@@ -750,6 +758,10 @@ void setupDisplayAndFonts(bool seamless = false) {
     setPanelGrayLevels(levels);
   }
   renderer.begin();
+}
+
+void setupDisplayAndFonts(bool seamless = false) {
+  setupDisplay(seamless);
   activityManager.begin();
   LOG_DBG("MAIN", "Display initialized");
 
@@ -777,7 +789,26 @@ void setupDisplayAndFonts(bool seamless = false) {
   LOG_DBG("MAIN", "Fonts setup");
 }
 
+#if FREEINK_DEVICE_X3
+// The power button was released before the wake was accepted: take the moon off the sleep screen.
+void putSleepScreenBack() {
+  if (powerHint::onScreen() && !powerHint::restoreSleepScreen(renderer)) {
+    // Greys, or no saved background: draw all of it again.
+    setupDisplayAndFonts(true);
+    repaintForClickSleep();
+    bleturner::beforeSleep(2000);
+    activityManager.goToSleep(false);
+  }
+  display.deepSleep();
+}
+#endif
+
 void setup() {
+#if FREEINK_DEVICE_X3
+  [[maybe_unused]] const bool powerHeldAtSetup = gpio.samplePowerButtonAtSetup();
+#else
+  [[maybe_unused]] constexpr bool powerHeldAtSetup = false;
+#endif
   BoardConfig::holdPowerRails();
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   // A deep-sleep wake is the power-off fallback (the Plus's only deep sleep),
@@ -794,7 +825,7 @@ void setup() {
 #ifdef CROSSPOINT_WAIT_FOR_USB_SERIAL
   // Development builds preserve reliable early CDC logs; release builds let
   // enumeration proceed asynchronously so users do not pay this startup cost.
-  delay(250);
+  if (!powerHeldAtSetup) delay(250);  // not while a hold is being timed
 #endif
   Serial.begin(115200);
 #if LOG_SERIAL_HAS_TX_TIMEOUT
@@ -853,7 +884,12 @@ void setup() {
   // click-to-wake is a setting, and an X4 battery power-off cuts all power, so
   // only SD state survives to the next boot.
   constexpr unsigned long WAKE_HOLD_MS = PowerButtonInput::LONG_PRESS_MS;
-  const bool wakeHoldVerified =
+  bool storageReady = false;
+#if FREEINK_DEVICE_X3
+  // Starting the SD card takes most of the hold, so do it meanwhile. The X3 sampled the button already.
+  if (gpio.deviceIsX3() && wakeupReason == HalGPIO::WakeupReason::PowerButton) storageReady = Storage.begin();
+#endif
+  bool wakeHoldVerified =
       wakeupReason != HalGPIO::WakeupReason::PowerButton || gpio.verifyPowerButtonWakeup(WAKE_HOLD_MS);
 
   // X4 Pro and X4 Classic both map BTN_UP to GPIO0 — an ESP32-S3 boot strap — so
@@ -869,8 +905,10 @@ void setup() {
 
 #if FREEINK_DEVICE_X3
   if (gpio.deviceIsX3()) {
-    display.setBusyWaitSliceHook(
-        [](const int8_t busyPin, const uint8_t busyLevel) { return powerManager.busyWaitSlice(busyPin, busyLevel); });
+    display.setBusyWaitSliceHook([](const int8_t busyPin, const uint8_t busyLevel) {
+      gpio.sampleWakeHold();
+      return powerManager.busyWaitSlice(busyPin, busyLevel);
+    });
   }
 #endif
 
@@ -882,7 +920,7 @@ void setup() {
 
   // SD Card Initialization
   // We need 6 open files concurrently when parsing a new chapter
-  if (!Storage.begin()) {
+  if (!storageReady && !Storage.begin()) {
     LOG_ERR("MAIN", "SD card initialization failed");
     setupDisplayAndFonts(isSilentReboot);
     activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);
@@ -895,11 +933,6 @@ void setup() {
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
   const bool isPersistedSleepWake = isSleepWake && !APP_STATE.showBootScreen;
 
-  if (recoveryFirmwareMode) {
-    LOG_INF("MAIN", "Recovery firmware mode (%s + POWER held at boot)",
-            (BoardConfig::isX4Pro() || BoardConfig::isX4Classic()) ? "DOWN" : "UP");
-  }
-
   // Touch boards default the reader menu to the toolbar overlay instead of the
   // full-screen list. Seeded before the load: fromJson() falls back to the
   // in-memory value only when the file carries no readerMenuStyle key, so a
@@ -908,6 +941,23 @@ void setup() {
     SETTINGS.readerMenuStyle = CrossPointSettings::READER_MENU_TOOLBAR;
   }
   SETTINGS.loadFromFile();
+
+#if FREEINK_DEVICE_X3
+  // More than a tap: show a moon over the sleep screen, and wake only if the hold goes on.
+  const bool usesWakeHint = powerHint::supported() && isPersistedSleepWake && wakeHoldVerified &&
+                            !recoveryFirmwareMode &&
+                            SETTINGS.shortPwrBtn != CrossPointSettings::SHORT_PWRBTN::SLEEP;  // a click is enough
+  if (usesWakeHint) {
+    setupDisplay(true);
+    wakeHoldVerified = powerHint::holdToWake(renderer);
+  }
+#endif
+
+  if (recoveryFirmwareMode) {
+    LOG_INF("MAIN", "Recovery firmware mode (%s + POWER held at boot)",
+            (BoardConfig::isX4Pro() || BoardConfig::isX4Classic()) ? "DOWN" : "UP");
+  }
+
   // Push the saved timezone's POSIX rule into the clock (migrating the legacy
   // UTC-offset setting on first boot after the update).
   timezones::applyToClock();
@@ -945,6 +995,9 @@ void setup() {
       if (!wakeHoldVerified && SETTINGS.shortPwrBtn != CrossPointSettings::SHORT_PWRBTN::SLEEP &&
           !(FREEINK_DEVICE_PICCO && gpio.isUsbConnected())) {
         LOG_DBG("MAIN", "Power-button wake not held for %lu ms, sleeping", WAKE_HOLD_MS);
+#if FREEINK_DEVICE_X3
+        if (usesWakeHint) putSleepScreenBack();
+#endif
         Storage.prepareForDeepSleep();
         powerManager.startDeepSleep(gpio);
       }
@@ -1051,6 +1104,9 @@ void setup() {
         if (gpio.deviceIsX3()) {
           // begin() clears the X3 controller RAM, so restore the saved frame as
           // the baseline for the first reader paint without refreshing the panel.
+#if FREEINK_DEVICE_X3
+          if (powerHint::onScreen()) powerHint::addToFrame(renderer);
+#endif
           renderer.cleanupGrayscaleWithFrameBuffer();
           allowFastInitialReaderRefresh = true;
         } else {
@@ -1074,6 +1130,10 @@ void setup() {
 #endif
       break;
   }
+
+#if FREEINK_DEVICE_X3
+  powerHint::setOnScreen(false);  // the first paint replaces it
+#endif
 
   // Output polarity is resolved per render by ActivityManager (night mode
   // inverts only the reading surfaces), so nothing to restore here.
@@ -1132,7 +1192,8 @@ void setup() {
   }
 
   mappedInputManager.beginPowerInput(!isSilentReboot || suppressRestartPower, mappedInputManager.isPowerHeld());
-  allowSleepAt = millis() + (isSilentReboot ? 0 : 2000);
+  // The moon needs no such guard: it shows that the X3 is about to sleep.
+  allowSleepAt = millis() + (isSilentReboot || SETTINGS.showsPowerHint() ? 0 : 2000);
 }
 
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
@@ -1390,6 +1451,30 @@ void loop() {
     powerManager.setPowerSaving(false);  // Restore normal CPU frequency on user activity
   }
 
+  [[maybe_unused]] bool waitForMoon = false;
+#if FREEINK_DEVICE_X3
+  // Answer the press at once with a moon that fills up until the hold is long enough to sleep.
+  static bool sleepHintShown = false;
+  if (sleepHintShown) {
+    constexpr unsigned long MAX_WAIT_MS = 3000;
+    const bool started = activityManager.sleepHintStarted();
+    const bool filling = started && !activityManager.sleepHintFull();
+    if (gpio.isPressed(HalGPIO::BTN_POWER)) {
+      // The moon comes late while a page is drawing.
+      waitForMoon = filling || (!started && gpio.getPowerButtonHeldTime() < MAX_WAIT_MS) ||
+                    !gpio.isPowerButtonPhysicallyPressed();  // released while this loop was held up
+    } else {
+      sleepHintShown = false;
+      // A full hold sleeps before the release, so this one came too early, even if it is seen late.
+      waitForMoon = true;
+      activityManager.showSleepHint(false);
+    }
+  } else if (SETTINGS.showsPowerHint() && gpio.wasPressed(HalGPIO::BTN_POWER) && !gpio.isPressed(HalGPIO::BTN_DOWN) &&
+             !mappedInputManager.suppressPowerAfterRestart() && millis() >= allowSleepAt) {
+    sleepHintShown = activityManager.showSleepHint(true);
+  }
+#endif
+
   static bool screenshotButtonsReleased = true;
   static bool screenshotComboActive = false;
   if (gpio.isPressed(HalGPIO::BTN_POWER) && gpio.isPressed(HalGPIO::BTN_DOWN)) {
@@ -1452,7 +1537,7 @@ void loop() {
                                    SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP &&
                                    gpio.getPowerButtonHeldTime() <= PowerButtonClickInput::MAX_CLICK_HOLD_MS;
 
-  if (!awaitingClickWindow && millis() >= allowSleepAt && mappedInputManager.powerSleepRequested()) {
+  if (!awaitingClickWindow && !waitForMoon && millis() >= allowSleepAt && mappedInputManager.powerSleepRequested()) {
     // If the screenshot combination is potentially being pressed, don't sleep
     if (gpio.isPressed(HalGPIO::BTN_DOWN)) {
       return;

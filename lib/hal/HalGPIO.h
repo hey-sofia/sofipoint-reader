@@ -178,6 +178,14 @@ class HalGPIO {
 #endif
   void setSharedConfirmPowerShortPressEmitsPower(bool enabled);
 
+#if FREEINK_DEVICE_X3
+  // Call first in setup(): starting up can outlast the hold, so the button may be released before
+  // verifyPowerButtonWakeup() runs. Only the X3 uses the result.
+  bool samplePowerButtonAtSetup();
+  // Call often while the wake is held up by drawing, so that a release is timed. True if held.
+  bool sampleWakeHold();
+#endif
+
   // Verify that the physical power button remains held until minimumHoldMs after boot.
   // Returns true if verification succeeded, false if device should return to sleep.
   // Should only be called when wakeup reason is PowerButton.

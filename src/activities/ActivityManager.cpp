@@ -18,6 +18,7 @@
 #include "OpdsServerStore.h"
 #include "SdCardFontSystem.h"
 #include "boot_sleep/BootActivity.h"
+#include "boot_sleep/PowerHint.h"
 #include "boot_sleep/SleepActivity.h"
 #include "browser/OpdsBookBrowserActivity.h"
 #include "components/HeaderBackTapTarget.h"
@@ -86,8 +87,17 @@ void ActivityManager::renderTaskTrampoline(void* param) {
 }
 
 void ActivityManager::renderTaskLoop() {
+  [[maybe_unused]] bool sleepHintWaits = false;
   while (true) {
-    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    [[maybe_unused]] const uint32_t requests = ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+#if FREEINK_DEVICE_X3
+    if (const SleepHint hint = requestedSleepHint.exchange(SleepHint::None); hint != SleepHint::None) {
+      const uint32_t hintRequests = sleepHintRequests.exchange(0);
+      sleepHintWaits = hint == SleepHint::Show && !animateSleepHint();
+      if (hint == SleepHint::Hide) hideSleepHint();
+      if (requests <= hintRequests) continue;  // no update was requested as well
+    }
+#endif
     // Acquire the lock before reading currentActivity to avoid a TOCTOU race
     // where the main task deletes the activity between the null-check and render().
     RenderLock lock;
@@ -116,8 +126,70 @@ void ActivityManager::renderTaskLoop() {
     if (waiter) {
       xTaskNotify(waiter, 1, eIncrement);
     }
+#if FREEINK_DEVICE_X3
+    if (sleepHintWaits) sleepHintWaits = !animateSleepHint();
+#endif
   }
 }
+
+#if FREEINK_DEVICE_X3
+bool ActivityManager::showSleepHint(const bool show) {
+  if (!renderTaskHandle || requiresExclusiveStorageLoop()) return false;
+  if (show) sleepHintStartMs = 0;
+  sleepHintRequests.fetch_add(1);
+  requestedSleepHint = show ? SleepHint::Show : SleepHint::Hide;
+  xTaskNotify(renderTaskHandle, 1, eIncrement);
+  return true;
+}
+
+bool ActivityManager::sleepHintFull() const {
+  const uint32_t start = sleepHintStartMs;
+  return start != 0 && millis() - start >= PowerButtonInput::HINT_HOLD_MS;
+}
+
+bool ActivityManager::animateSleepHint() {
+  constexpr uint32_t PHASE_MS = PowerButtonInput::HINT_HOLD_MS / powerHint::SLEEP_PHASES;
+  uint32_t start = 0;
+  for (;;) {
+    int phase;
+    {
+      RenderLock lock;
+      if (sleepHintsEnded || requestedSleepHint != SleepHint::None) return true;
+      // A new screen paints over the moon, and may draw outside the lock while it opens.
+      if (start != 0 && sleepHintVisit != screenVisit) {
+        powerHint::setOnScreen(false);
+        return true;
+      }
+      HalPowerManager::Lock powerLock;
+      if (start == 0) {
+        if (paintedVisit.load(std::memory_order_acquire) != screenVisit) return false;
+        sleepHintVisit = screenVisit;
+        // Not at the press: a page may have been drawing until now, and the moon would start half full.
+        start = std::max<uint32_t>(1, millis());
+        sleepHintStartMs = start;
+      }
+      phase = std::min<int>((millis() - start) / PHASE_MS, powerHint::SLEEP_PHASES - 1);
+      powerHint::drawSleepPhase(renderer, phase);
+    }
+    if (phase == powerHint::SLEEP_PHASES - 1) return true;
+    while (millis() - start < (phase + 1) * PHASE_MS && requestedSleepHint == SleepHint::None) {
+      vTaskDelay(pdMS_TO_TICKS(10));
+    }
+  }
+}
+
+void ActivityManager::hideSleepHint() {
+  RenderLock lock;
+  if (sleepHintsEnded || !powerHint::onScreen()) return;
+  if (sleepHintVisit != screenVisit) {
+    powerHint::setOnScreen(false);  // painted over, or about to be
+    return;
+  }
+  HalPowerManager::Lock powerLock;
+  renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+  powerHint::setOnScreen(false);
+}
+#endif
 
 void ActivityManager::loop() {
 #if CROSSPOINT_VECTOR_FONTS
@@ -413,6 +485,9 @@ bool ActivityManager::goToReader(std::string path, const bool allowFastInitialRe
 }
 
 bool ActivityManager::goToSleep(bool fromTimeout) {
+#if FREEINK_DEVICE_X3
+  sleepHintsEnded = true;  // the next moon would land on the sleep screen
+#endif
   auto sleep = std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout);
   auto* screen = sleep.get();
   replaceActivity(std::move(sleep));
