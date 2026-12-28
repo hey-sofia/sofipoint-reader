@@ -6,6 +6,7 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 
 - **Lower power use while reading (X3)**: the processor light-sleeps while a page is on screen and while the screen refreshes. It stays awake when WiFi, Bluetooth or USB is in use.
 - **Faster sleep screen (X3)**: the sleep image or book cover appears without a blank white screen first. Going to sleep from a book takes about 3 seconds instead of 6. X3s with the UC8279 screen keep CrossPoint's timing.
+- **Mark as Finished**: a reader menu item that marks an EPUB as finished without paging to the end.
 - **Its own updates**: the on-device update check looks for SofiPoint releases, so it won't replace SofiPoint with CrossPoint.
 
 ### Install SofiPoint

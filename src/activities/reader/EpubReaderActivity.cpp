@@ -1481,6 +1481,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
             pendingSyncSaveError = true;
             // A failed write can remove the old file, so the redraw must save this page again.
             lastSavedSpineIndex = -1;
+            lastSavedAtEnd = false;
             requestUpdate();
             return;
           }

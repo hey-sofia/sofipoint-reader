@@ -75,6 +75,7 @@ struct EpubReaderActivity {
   bool saveFails = false;
   int savedSpine = -1;
   int lastSavedSpineIndex = -1;
+  bool lastSavedAtEnd = false;
   void clearDeferredReposition() {}
   void requestUpdate() {}
   bool saveProgress(int spine, int, int) {
@@ -161,9 +162,10 @@ int main() {
     EpubReaderActivity failed;
     failed.openAt(0, 4);
     failed.lastSavedSpineIndex = 0;
+    failed.lastSavedAtEnd = true;
     failed.saveFails = true;
     failed.markFinished();
-    assert(failed.lastSavedSpineIndex == -1);  // the redraw saves this page again
+    assert(failed.lastSavedSpineIndex == -1 && !failed.lastSavedAtEnd);  // the redraw saves this page again
     assert(failed.pendingSyncSaveError && failed.at(0, 4) && !failed.bookFinished && !failed.isPositionAtBookEnd());
     failed.saveFails = false;
     failed.markFinished();
