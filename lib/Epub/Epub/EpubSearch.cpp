@@ -84,6 +84,21 @@ size_t trimTrailingIncompleteUtf8(const char* buf, const size_t len) {
   return 0;
 }
 
+// Books and keyboards write the same character differently: match typographic quotes as ASCII quotes and NBSP as a
+// space. Every fold is one codepoint to one codepoint, so visibleTextOffset still matches the page LUT.
+// Returns 0 when the UTF-8 sequence has no fold.
+char foldSequence(const uint8_t* seq, const size_t len) {
+  if (len == 2) {
+    if (seq[0] == 0xC2 && seq[1] == 0xA0) return ' ';   // U+00A0 no-break space
+    if (seq[0] == 0xCA && seq[1] == 0xBC) return '\'';  // U+02BC modifier apostrophe
+  }
+  if (len == 3 && seq[0] == 0xE2 && seq[1] == 0x80) {
+    if (seq[2] >= 0x98 && seq[2] <= 0x9B) return '\'';  // U+2018..U+201B single quotes
+    if (seq[2] >= 0x9C && seq[2] <= 0x9F) return '"';   // U+201C..U+201F double quotes
+  }
+  return 0;
+}
+
 class EpubSearchStreamer final : public Print {
  public:
   EpubSearchStreamer(const std::string_view lowerQuery, const uint32_t queryCodepoints,
@@ -109,7 +124,7 @@ class EpubSearchStreamer final : public Print {
     inEntity = false;
     entityLen = 0;
     prevCR = false;
-    pendingC2 = false;
+    pendingBytesLen = 0;
 
     visibleTextOffset = 0;
     matchIndex = 0;
@@ -176,20 +191,20 @@ class EpubSearchStreamer final : public Print {
 
     if (c == '<') {
       prevCR = false;
-      flushPendingC2();
+      flushPendingBytes();
       beginTag();
       return 1;
     }
 
     if ((sawDocumentRoot && !insideBody) || nonVisibleDepth > 0) {
       prevCR = false;
-      pendingC2 = false;
+      pendingBytesLen = 0;
       return 1;
     }
 
     if (c == '&') {
       prevCR = false;
-      flushPendingC2();
+      flushPendingBytes();
       inEntity = true;
       entityBuffer[0] = '&';
       entityLen = 1;
@@ -237,7 +252,7 @@ class EpubSearchStreamer final : public Print {
       inEntity = false;
       entityLen = 0;
     }
-    flushPendingC2();
+    flushPendingBytes();
     if (collectingTrailing) {
       finalizePendingMatch();
     }
@@ -392,27 +407,36 @@ class EpubSearchStreamer final : public Print {
 
   char recentCharAt(const size_t idx) const { return recentChars[(recentCharsStart + idx) % MAX_CONTEXT_CHARS]; }
 
-  void flushPendingC2() {
-    if (!pendingC2) return;
-    pendingC2 = false;
-    emitVisibleByte(0xC2);
+  void flushPendingBytes() {
+    const size_t len = pendingBytesLen;
+    pendingBytesLen = 0;
+    for (size_t i = 0; i < len; ++i) {
+      emitVisibleByte(pendingBytes[i]);
+    }
   }
 
+  // Holds back the start of any sequence foldSequence() may replace until it is complete.
   void processVisibleByte(const uint8_t b) {
     if (finished || pastUpperBound) return;
 
-    if (pendingC2) {
-      pendingC2 = false;
-      if (b == 0xA0) {
-        // Normalize UTF-8 U+00A0 (NBSP) to ASCII space; offset advances by 1 codepoint.
-        emitVisibleByte(' ');
+    if (pendingBytesLen > 0) {
+      if ((b & 0xC0) == 0x80) {
+        pendingBytes[pendingBytesLen++] = b;
+        if (pendingBytesLen == 2 && pendingBytes[0] == 0xE2 && b == 0x80) return;
+        if (const char folded = foldSequence(pendingBytes, pendingBytesLen)) {
+          pendingBytesLen = 0;
+          emitVisibleByte(static_cast<uint8_t>(folded));
+        } else {
+          flushPendingBytes();
+        }
         return;
       }
-      emitVisibleByte(0xC2);
+      flushPendingBytes();
       if (finished || pastUpperBound) return;
     }
-    if (b == 0xC2) {
-      pendingC2 = true;
+    if (b == 0xC2 || b == 0xCA || b == 0xE2) {
+      pendingBytes[0] = b;
+      pendingBytesLen = 1;
       return;
     }
 
@@ -583,7 +607,8 @@ class EpubSearchStreamer final : public Print {
   char entityBuffer[16] = {0};
   size_t entityLen = 0;
   bool prevCR = false;
-  bool pendingC2 = false;
+  uint8_t pendingBytes[3] = {0};
+  size_t pendingBytesLen = 0;
 
   uint32_t visibleTextOffset = 0;
   size_t matchIndex = 0;
@@ -663,9 +688,12 @@ std::string normalizeLowerQuery(const std::string_view query) {
   out.reserve(clipped.size());
   for (size_t i = 0; i < clipped.size(); ++i) {
     const uint8_t b = static_cast<uint8_t>(clipped[i]);
-    if (b == 0xC2 && i + 1 < clipped.size() && static_cast<uint8_t>(clipped[i + 1]) == 0xA0) {
-      out.push_back(' ');
-      ++i;
+    const auto* seq = reinterpret_cast<const uint8_t*>(clipped.data() + i);
+    const size_t seqLen = b == 0xE2 ? 3 : 2;
+    const char folded = i + seqLen <= clipped.size() ? foldSequence(seq, seqLen) : 0;
+    if (folded) {
+      out.push_back(folded);
+      i += seqLen - 1;
     } else if (b == '\r' || b == '\n' || b == '\t') {
       out.push_back(' ');
     } else {

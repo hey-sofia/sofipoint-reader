@@ -259,3 +259,32 @@ TEST(InBookSearchTest, NormalizesNonBreakingSpaceAndPreservesOtherC2Utf8) {
   ASSERT_EQ(doubleC2Matches.size(), 1u);
   EXPECT_EQ(doubleC2Matches[0].visibleTextOffset, 1u);
 }
+
+TEST(InBookSearchTest, MatchesTypographicAndAsciiQuotesAlike) {
+  const std::string html = "<p>\u2014 \u201CI don\u2019t know\u2026\u201D he said, &ldquo;don&#8217;t ask.&rdquo;</p>";
+  for (const char* query : {"don't", "don\u2019t", "DON\u2018T", "don\u02BCt"}) {
+    std::vector<EpubSearchResult> matches;
+    ASSERT_TRUE(EpubSearch::searchHtml(html, query, 0, matches)) << query;
+    ASSERT_EQ(matches.size(), 2u) << query;
+    // Each quote, dash and ellipsis is one codepoint, so offsets still match the page LUT.
+    EXPECT_EQ(matches[0].visibleTextOffset, 5u);
+    EXPECT_EQ(matches[1].visibleTextOffset, 28u);
+    EXPECT_EQ(matches[0].match, "don't");
+    EXPECT_EQ(matches[0].preContext, "\u2014 \"I ");
+    EXPECT_TRUE(isValidUtf8(matches[0].postContext));
+  }
+
+  std::vector<EpubSearchResult> quoted;
+  ASSERT_TRUE(EpubSearch::searchHtml(html, "\"i don't", 0, quoted));
+  EXPECT_EQ(quoted[0].visibleTextOffset, 2u);
+
+  // Straight quotes in the book match a typographic query.
+  std::vector<EpubSearchResult> straight;
+  ASSERT_TRUE(EpubSearch::searchHtml("<p>it's \"here\"</p>", "it\u2019s \u201Chere\u201D", 0, straight));
+  EXPECT_EQ(straight[0].visibleTextOffset, 0u);
+
+  // Other characters sharing the 0xE2 0x80 prefix are not folded.
+  std::vector<EpubSearchResult> other;
+  EXPECT_TRUE(EpubSearch::searchHtml(html, "know\u2026", 0, other));
+  EXPECT_FALSE(EpubSearch::searchHtml("<p>a\u2014b</p>", "a'b", 0, other));
+}
