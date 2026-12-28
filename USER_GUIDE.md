@@ -361,7 +361,7 @@ Side buttons, and Taps and gestures where supported by the device. See the
 
 **About** shows hardware and firmware information. On EEGO Reader A4, it also shows the factory UID, matching the stock firmware. If the UID cannot be read, its value shows **Error.**
 
-- **Time to Auto-Sleep** (**Settings → Display**): Set the duration of inactivity before the device automatically goes to sleep; options are 1, 3, 5, 10 (default), 15 or 30 minutes. On the X3, auto-sleep waits for up to an hour without use while it is connected to a computer that is on. If you unplug it or the computer goes to sleep, the X3 sleeps after the usual time. The power button still puts it to sleep, and auto-sleep works as usual on a charger. If the battery is full when you plug it in, press a button so that the X3 notices the computer.
+- **Time to Auto-Sleep** (**Settings → Display**): Set the duration of inactivity before the device automatically goes to sleep; options are 1, 3, 5, 10 (default), 15 or 30 minutes. On the X3, auto-sleep waits for up to an hour without use while it is connected to a computer that is on. If you unplug it or the computer goes to sleep, the X3 sleeps after the usual time without use, or a minute later if that time has already passed. The power button still puts it to sleep, and auto-sleep works as usual on a charger. If the battery is full when you plug it in, press a button so that the X3 notices the computer.
 
 - **Wi-Fi Networks**: Connect to Wi-Fi networks for file transfers and firmware updates.
 

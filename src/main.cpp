@@ -1440,12 +1440,13 @@ void loop() {
 #endif
   bool usbHoldsSleep = false;
 #if FREEINK_DEVICE_X3
-  // Deep sleep turns USB off, so auto-sleep waits until the computer has been gone for the full
-  // timeout. The panel stays powered meanwhile, so the wait ends after an hour without use.
+  // Deep sleep turns USB off, so auto-sleep waits until the computer has been gone for a minute.
+  // The panel stays powered meanwhile, so the wait ends after an hour without use.
   static constexpr unsigned long USB_HOLD_MAX_IDLE_MS = 60UL * 60 * 1000;
+  static constexpr unsigned long USB_GONE_MS = 60UL * 1000;
   static unsigned long lastUsbHostTime = 0;
   if (gpio.isUsbHostConnected()) lastUsbHostTime = millis();
-  usbHoldsSleep = millis() - lastActivityTime < USB_HOLD_MAX_IDLE_MS && millis() - lastUsbHostTime < sleepTimeoutMs;
+  usbHoldsSleep = millis() - lastActivityTime < USB_HOLD_MAX_IDLE_MS && millis() - lastUsbHostTime < USB_GONE_MS;
 #endif
   if (sleepTimeoutMs > 0 && millis() - lastActivityTime >= sleepTimeoutMs && !usbHoldsSleep) {
     LOG_DBG("SLP", "Auto-sleep triggered after %lu ms of inactivity", sleepTimeoutMs);
