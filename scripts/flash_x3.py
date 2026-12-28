@@ -3,7 +3,11 @@
 
   check                 show the port and the commit that would be flashed; changes nothing
   flash --commit SHA    build, upload, then confirm that the X3 started that commit
-  record FILE           save the serial log (opening the port restarts the X3)
+                        (--allow-uncommitted also flashes uncommitted changes)
+  record FILE           save the serial log to a new file (opening the port restarts the X3)
+                        (--seconds N sets how long, 600 by default)
+
+The port check cannot tell an X3 from another ESP32 device. The model is read after the upload.
 """
 
 import argparse
@@ -105,6 +109,8 @@ def verify_boot(lines, commit):
 
 
 def flash(expected, allow_uncommitted):
+    if not re.fullmatch(r"[0-9a-f]{7,40}", expected):
+        fail(f"--commit needs the approved commit SHA, not {expected!r}.")
     port, commit, changed = check()
     if git("rev-parse", expected) != git("rev-parse", "HEAD"):
         fail(f"{expected} was approved, but the folder is on {commit}.")
@@ -117,12 +123,16 @@ def flash(expected, allow_uncommitted):
     if git("rev-parse", "--short", "HEAD") != commit or (git("status", "--porcelain") and not allow_uncommitted):
         fail("the source changed during the build. The X3 was not changed.")
     require_free(port)
-    if subprocess.run([*build, "--target", "upload", "--upload-port", port], cwd=ROOT).returncode:
+    # nobuild uploads the file built above. A second build could pick up a change made after the checks.
+    upload = [*build, "--target", "nobuild", "--target", "upload", "--upload-port", port]
+    if subprocess.run(upload, cwd=ROOT).returncode:
         fail("the upload failed. Hold the power button to restart the X3, then try again.")
     print(f"OK: the X3 is running {verify_boot(serial_lines(BOOT_TIMEOUT_S), commit)}")
 
 
 def record(path, seconds):
+    if Path(path).exists():
+        fail(f"{path} already exists. Choose a new file.")
     require_free(find_port())
     with open(path, "x", buffering=1) as log:
         print(f"Recording to {path} for {seconds} s", flush=True)
@@ -135,11 +145,11 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check")
     flash_args = commands.add_parser("flash")
-    flash_args.add_argument("--commit", required=True)
-    flash_args.add_argument("--allow-uncommitted", action="store_true")
+    flash_args.add_argument("--commit", required=True, metavar="SHA", help="the approved commit")
+    flash_args.add_argument("--allow-uncommitted", action="store_true", help="also flash uncommitted changes")
     record_args = commands.add_parser("record")
     record_args.add_argument("file")
-    record_args.add_argument("--seconds", type=int, default=600)
+    record_args.add_argument("--seconds", type=int, default=600, help="how long to record (default: 600)")
     args = parser.parse_args()
 
     if args.command == "check":

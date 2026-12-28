@@ -17,7 +17,8 @@ Run every command from the repository root with the project's Python.
 ```
 
 This changes nothing. Tell the user the branch and commit. If it prints `STOP`,
-report the reason and do not work around it.
+report the reason and do not work around it. The check cannot tell an X3 from
+another ESP32 device, so make sure that only the X3 is connected.
 
 ## 2. Get permission
 
@@ -33,8 +34,9 @@ A request to flash this branch is permission for its current commit. Ask first i
 .venv/bin/python scripts/flash_x3.py flash --commit <sha>
 ```
 
-Allow about 10 minutes; the first build is the slowest. The script stops before
-the upload if the build fails. `OK` means the X3 restarted and reported this
+Run it in the background and allow about 10 minutes, so that a command time
+limit cannot stop it during the upload. The first build is the slowest. The
+script stops before the upload if the build fails. `OK` means the X3 restarted and reported this
 commit. Never report success without that line. After a failed upload, do not
 retry until the user has looked at the device.
 
