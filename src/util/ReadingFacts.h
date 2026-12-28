@@ -15,7 +15,7 @@ struct Session {
   uint16_t toBp = 0;
 };
 
-enum class Fact : uint8_t { None, LongestSitting, FavouriteHour, TimeLeft, BetterWeek, Streak };
+enum class Fact : uint8_t { None, LongestSitting, FavouriteHour, TimeLeft, BetterWeek, Streak, Progress, OpenBooks };
 
 struct Summary {
   uint32_t longestSeconds = 0;  // last 30 days
@@ -25,10 +25,15 @@ struct Summary {
   bool streakMayBeLonger = false;
   uint8_t favouriteHour = 0;
 
-  static constexpr size_t MAX_FACTS = 5;
+  uint8_t bookPercent = 0;  // of the unfinished book opened last
+  uint8_t openBooks = 0;    // recent books that are started and not finished
+
+  static constexpr size_t MAX_FACTS = 7;
   Fact facts[MAX_FACTS] = {};  // those with enough history behind them
   uint8_t factCount = 0;
 
+  // Call for each recent book, the last opened first. A negative percentage means unknown.
+  void addBook(int percent);
   void remove(Fact fact);
   // Any fact but `last`, unless it is the only one. None without facts.
   Fact pick(uint32_t random, Fact last) const;

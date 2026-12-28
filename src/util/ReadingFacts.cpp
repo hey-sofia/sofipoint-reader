@@ -14,6 +14,16 @@ int64_t localDay(const int64_t time, const int tzMinutes) { return (time + tzMin
 
 namespace readingFacts {
 
+void Summary::addBook(const int percent) {
+  if (percent < 1 || percent > 99) return;
+  if (++openBooks == 1) {
+    bookPercent = static_cast<uint8_t>(percent);
+    facts[factCount++] = Fact::Progress;
+  } else if (openBooks == 2) {
+    facts[factCount++] = Fact::OpenBooks;
+  }
+}
+
 void Summary::remove(const Fact fact) {
   factCount = static_cast<uint8_t>(std::remove(facts, facts + factCount, fact) - facts);
 }

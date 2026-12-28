@@ -14,6 +14,7 @@
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
+#include "RecentBooksStore.h"
 #include "fontIds.h"
 #include "images/DogLogo304.h"
 #include "sync/ReadingSessionLog.h"
@@ -63,6 +64,12 @@ const char* describeFact(const readingFacts::Fact fact, const readingFacts::Summ
     case readingFacts::Fact::Streak:
       formatStreak(headline, size, facts);
       return tr(STR_SLEEP_FACT_STREAK);
+    case readingFacts::Fact::Progress:
+      snprintf(headline, size, "%d%%", facts.bookPercent);
+      return tr(STR_SLEEP_FACT_PROGRESS);
+    case readingFacts::Fact::OpenBooks:
+      snprintf(headline, size, tr(STR_SLEEP_FACT_BOOKS_TITLE), facts.openBooks);
+      return tr(STR_SLEEP_FACT_BOOKS);
     case readingFacts::Fact::None:
       break;
   }
@@ -119,6 +126,7 @@ talkingDog::Story talkingDog::prepare() {
     const int progress = loadBookProgress(recent.lastPath);
     if (progress < 0 || progress == 100) facts.remove(readingFacts::Fact::TimeLeft);
   }
+  for (const RecentBook& book : RECENT_BOOKS.getBooks()) facts.addBook(loadBookProgress(book.path));
   const auto fact = nextFact(facts);
   LOG_DBG("SLP", "%u facts from %u sessions in %lu ms", static_cast<unsigned>(facts.factCount),
           static_cast<unsigned>(recent.count), millis() - started);
@@ -129,6 +137,7 @@ void talkingDog::draw(const GfxRenderer& renderer, const Story& story) {
   const auto& [facts, fact] = story;
   constexpr int DOG_SIZE = 304;
   constexpr int DOG_INK_BOTTOM = 265;
+  constexpr int DOG_GAP = 40;
   constexpr int PADDING = 28;
   constexpr int BORDER = 6;
   constexpr int MAX_TEXT_LINES = 4;
@@ -145,18 +154,18 @@ void talkingDog::draw(const GfxRenderer& renderer, const Story& story) {
   const auto lines = renderer.wrappedText(UI_12_FONT_ID, text, textWidth, MAX_TEXT_LINES);
   const int lineHeight = renderer.getLineHeight(UI_12_FONT_ID);
   const int headlineHeight = lineHeight * 3 / 2;
-  const int bubbleTop = pageHeight / 11;
   const int bubbleHeight = 2 * PADDING + headlineHeight + static_cast<int>(lines.size()) * lineHeight;
-  const int bubbleBottom = bubbleTop + bubbleHeight;
   const int footerHeight = renderer.getLineHeight(UI_10_FONT_ID);
   const int footerTop = pageHeight - margin / 2 - 2 * footerHeight;
 
+  // Bubble and dog are centered together above the footer.
+  const int bubbleTop = std::max(margin / 2, (footerTop - bubbleHeight - DOG_GAP - DOG_INK_BOTTOM) / 2);
+  const int bubbleBottom = bubbleTop + bubbleHeight;
   // First, because the image also paints its white background.
-  const int dogY = std::min(bubbleBottom + 40, footerTop - DOG_INK_BOTTOM);
-  renderer.drawImage(DogLogo304, margin, dogY, DOG_SIZE, DOG_SIZE);
+  renderer.drawImage(DogLogo304, (pageWidth - DOG_SIZE) / 2, bubbleBottom + DOG_GAP, DOG_SIZE, DOG_SIZE);
 
   renderer.drawRoundedRect(margin, bubbleTop, bubbleWidth, bubbleHeight, BORDER, 32, true);
-  const int tailX = margin + bubbleWidth * 2 / 5;
+  const int tailX = pageWidth / 2 + 24;  // above the head
   const int outerX[] = {tailX, tailX + 56, tailX - 4};
   const int outerY[] = {bubbleBottom - BORDER, bubbleBottom - BORDER, bubbleBottom + 52};
   renderer.fillPolygon(outerX, outerY, 3, true);
@@ -171,7 +180,7 @@ void talkingDog::draw(const GfxRenderer& renderer, const Story& story) {
     y += lineHeight;
   }
 
-  // Two smaller facts at the bottom right, without the one in the bubble.
+  // Two smaller facts at the bottom, without the one in the bubble.
   char footer[2][64];
   int footerLines = 0;
   if (facts.streakDays >= 2 && fact != readingFacts::Fact::Streak) {
@@ -183,8 +192,7 @@ void talkingDog::draw(const GfxRenderer& renderer, const Story& story) {
     snprintf(footer[footerLines++], sizeof(footer[0]), tr(STR_SLEEP_LAST_7_DAYS), duration);
   }
   for (int i = 0; i < footerLines; ++i) {
-    const int width = renderer.getTextWidth(UI_10_FONT_ID, footer[i], EpdFontFamily::BOLD);
-    renderer.drawText(UI_10_FONT_ID, pageWidth - margin - width, footerTop + (2 - footerLines + i) * footerHeight,
-                      footer[i], true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, footerTop + (2 - footerLines + i) * footerHeight, footer[i], true,
+                              EpdFontFamily::BOLD);
   }
 }

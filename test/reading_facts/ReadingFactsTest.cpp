@@ -70,6 +70,22 @@ TEST(ReadingFacts, ReadingPastMidnightCountsForBothDays) {
   EXPECT_EQ(s.weekSeconds, 125u * 60);
 }
 
+TEST(ReadingFacts, StartedBooksGiveFactsWithoutAnyHistory) {
+  Summary s = run({});
+  s.addBook(-1);
+  s.addBook(0);
+  s.addBook(100);
+  EXPECT_EQ(s.factCount, 0);
+  s.addBook(32);
+  EXPECT_TRUE(has(s, Fact::Progress));
+  EXPECT_FALSE(has(s, Fact::OpenBooks));
+  s.addBook(70);
+  s.addBook(5);
+  EXPECT_EQ(s.factCount, 2);
+  EXPECT_EQ(s.bookPercent, 32);
+  EXPECT_EQ(s.openBooks, 3);
+}
+
 TEST(ReadingFacts, RemoveDropsOneFact) {
   Summary s;
   for (const Fact fact : {Fact::LongestSitting, Fact::TimeLeft, Fact::Streak}) s.facts[s.factCount++] = fact;

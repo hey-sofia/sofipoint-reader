@@ -620,9 +620,9 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 
 On the **Dark** and **Light** screens, the dog tells you something about your recent reading, such as your longest sitting, the hour you read the most, or how long is left in your last book. It picks a different fact each time if there is more than one. Up to two small lines at the bottom show how many days in a row you have read, and your reading time in the last 7 days.
 
-A fact only appears once there is enough history for it. Until then, the dog just says "Zzz...". If that never changes, check that the clock is set.
+How far you are in your book, and how many recent books you have started, are known right away. The other facts appear once there is enough history for them. If they never do, check that the clock is set. With nothing to tell, the dog just says "Zzz...".
 
-The facts come from the reading sessions that the device saves on the SD card (`/.crosspoint/reading_sessions.jsonl`). They are worked out on the device, and the screen never shows the book's title. If you use CrossPoint Sync, it can also upload these sessions, without titles or paths: see [Syncing While Reading](#syncing-while-reading).
+The history comes from the reading sessions that the device saves on the SD card (`/.crosspoint/reading_sessions.jsonl`). They are worked out on the device, and the screen never shows the book's title. If you use CrossPoint Sync, it can also upload these sessions, without titles or paths: see [Syncing While Reading](#syncing-while-reading).
 
 #### Cover settings
 
