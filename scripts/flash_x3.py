@@ -108,6 +108,10 @@ def verify_boot(lines, commit):
     fail(f"uploaded, but no start-up message within {BOOT_TIMEOUT_S} s. Check the screen.")
 
 
+def source_state():
+    return git("rev-parse", "HEAD"), git("status", "--porcelain"), git("diff", "HEAD")
+
+
 def flash(expected, allow_uncommitted):
     if not re.fullmatch(r"[0-9a-f]{7,40}", expected):
         fail(f"--commit needs the approved commit SHA, not {expected!r}.")
@@ -117,16 +121,18 @@ def flash(expected, allow_uncommitted):
     if changed and not allow_uncommitted:
         fail("there are uncommitted changes. Commit them, or pass --allow-uncommitted.")
 
+    source = source_state()
     build = [pio(), "run", "-e", "default"]
     if subprocess.run(build, cwd=ROOT).returncode:
         fail("the build failed. The X3 was not changed.")
-    if git("rev-parse", "--short", "HEAD") != commit or (git("status", "--porcelain") and not allow_uncommitted):
+    if source_state() != source:
         fail("the source changed during the build. The X3 was not changed.")
     require_free(port)
-    # nobuild uploads the file built above. A second build could pick up a change made after the checks.
-    upload = [*build, "--target", "nobuild", "--target", "upload", "--upload-port", port]
-    if subprocess.run(upload, cwd=ROOT).returncode:
-        fail("the upload failed. Hold the power button to restart the X3, then try again.")
+    if subprocess.run([*build, "--target", "upload", "--upload-port", port], cwd=ROOT).returncode:
+        fail("the upload failed. If the X3 does not respond, hold the power button to restart it.")
+    # PlatformIO checks the build again before it uploads, so a late edit could still be included.
+    if source_state() != source:
+        fail("the source changed during the upload. The X3 may be running a build that was not approved.")
     print(f"OK: the X3 is running {verify_boot(serial_lines(BOOT_TIMEOUT_S), commit)}")
 
 
