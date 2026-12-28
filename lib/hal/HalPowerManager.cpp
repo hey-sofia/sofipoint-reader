@@ -15,7 +15,7 @@
 #include <HalFrontlight.h>
 #endif
 
-#if FREEINK_DEVICE_PICCO
+#if FREEINK_DEVICE_PICCO || FREEINK_DEVICE_X3
 #include <driver/gpio.h>
 #endif
 
@@ -49,6 +49,11 @@ void HalPowerManager::begin() {
   normalFreq = getCpuFrequencyMhz();
   modeMutex = xSemaphoreCreateMutex();
   assert(modeMutex != nullptr);
+#if FREEINK_DEVICE_X3
+  mainLoopTask = xTaskGetCurrentTaskHandle();  // Arduino runs setup() on the loop task
+  sleepMutex = xSemaphoreCreateMutex();
+  assert(sleepMutex != nullptr);
+#endif
 }
 
 void HalPowerManager::setPowerSaving(bool enabled) {
@@ -89,6 +94,69 @@ void HalPowerManager::setPowerSaving(bool enabled) {
   // Otherwise, no change needed
   xSemaphoreGive(modeMutex);
 }
+
+#if FREEINK_DEVICE_X3
+bool HalPowerManager::lightSleepAllowed(const HalGPIO& gpio) const {
+  // X3 only: on the X4, GPIO13 is the battery latch, and holding it froze the device when USB was plugged in.
+  return gpio.deviceIsX3() && !radioActive.load() && WiFi.getMode() == WIFI_MODE_NULL && !gpio.usbBlocksLightSleep();
+}
+
+bool HalPowerManager::lightSleepSlice(const unsigned long ms, const int8_t busyPin, const uint8_t busyLevel) const {
+  // The page buttons are an ADC ladder and cannot wake the chip, so the timer sets their poll rate.
+  esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(ms) * 1000ULL);
+  const auto powerPin = static_cast<gpio_num_t>(BoardConfig::ACTIVE.input.power);
+  gpio_wakeup_enable(powerPin, BoardConfig::ACTIVE.input.powerActiveHigh ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
+  const auto busy = static_cast<gpio_num_t>(busyPin);
+  if (busyPin >= 0) gpio_wakeup_enable(busy, busyLevel == HIGH ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL);
+  esp_sleep_enable_gpio_wakeup();
+
+  // ESP-IDF pulls the unused flash pad GPIO13 low on sleep entry, which would cut the SD card's
+  // power with files open. The hold stays on while running; startDeepSleep() releases it.
+  gpio_set_level(XTEINK_C3_GPIO13, 1);
+  gpio_set_direction(XTEINK_C3_GPIO13, GPIO_MODE_OUTPUT);
+  gpio_hold_en(XTEINK_C3_GPIO13);
+
+  const bool slept = esp_light_sleep_start() == ESP_OK;
+
+  // A timer left armed would also wake the next deep sleep. gpio_wakeup_disable() keeps the level
+  // interrupt type, which could later storm, so clear that too.
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  gpio_wakeup_disable(powerPin);
+  gpio_set_intr_type(powerPin, GPIO_INTR_DISABLE);
+  if (busyPin >= 0) {
+    gpio_wakeup_disable(busy);
+    gpio_set_intr_type(busy, GPIO_INTR_DISABLE);
+  }
+  return slept;
+}
+
+bool HalPowerManager::lightSleep(const HalGPIO& gpio) const {
+  xSemaphoreTake(sleepMutex, portMAX_DELAY);
+  // Checked under the mutex: a render may have started while this task waited for it.
+  const bool slept =
+      currentLockMode == None && lightSleepAllowed(gpio) && lightSleepSlice(LIGHT_SLEEP_SLICE_MS, -1, LOW);
+  xSemaphoreGive(sleepMutex);
+  return slept;
+}
+
+bool HalPowerManager::busyWaitSlice(const int8_t busyPin, const uint8_t busyLevel) const {
+  // Keep the short poll until a second sample confirms a button press, and while the power button
+  // is held: it would end every sleep at once.
+  if (!lightSleepAllowed(gpio) || gpio.isDebouncePending() || gpio.isPowerButtonPhysicallyPressed()) return false;
+  const uint32_t seen = mainLoopIterations.load();
+  xSemaphoreTake(sleepMutex, portMAX_DELAY);
+  const bool slept = lightSleepSlice(BUSY_SLEEP_SLICE_MS, busyPin, busyLevel);
+  xSemaphoreGive(sleepMutex);
+  if (!slept) return false;
+
+  // Let the main loop read the buttons before sleeping again. Bounded, in case it is busy.
+  if (seen != 0 && !mainLoopBlocked.load() && xTaskGetCurrentTaskHandle() != mainLoopTask) {
+    constexpr int MAX_YIELD_TICKS = 2;
+    for (int i = 0; i < MAX_YIELD_TICKS && mainLoopIterations.load() == seen; ++i) vTaskDelay(1);
+  }
+  return true;
+}
+#endif
 
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
 void HalPowerManager::sleepOnExpanderKey() const {

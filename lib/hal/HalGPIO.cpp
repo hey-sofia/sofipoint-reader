@@ -6,6 +6,9 @@
 #include <SPI.h>
 #include <XteinkDetect.h>
 #include <esp_sleep.h>
+#if FREEINK_DEVICE_X3
+#include <soc/usb_serial_jtag_struct.h>
+#endif
 
 #include <atomic>
 
@@ -217,6 +220,17 @@ void HalGPIO::begin() {
 #endif
 }
 
+#if FREEINK_DEVICE_X3
+void HalGPIO::sampleUsbHost(const unsigned long now) {
+  if (sofSamples > 0 && now - sofLastSampleMs < SOF_SAMPLE_MS) return;
+  const auto frame = static_cast<uint16_t>(USB_SERIAL_JTAG.fram_num.sof_frame_index);
+  usbHostActive = sofSamples > 0 && frame != lastSofFrame;
+  lastSofFrame = frame;
+  sofLastSampleMs = now;
+  if (sofSamples < 2) ++sofSamples;
+}
+#endif
+
 void HalGPIO::update() {
   inputMgr.update();
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
@@ -230,6 +244,17 @@ void HalGPIO::update() {
   const uint8_t pageButtons = inputMgr.capacitivePageButtonMask();
   capacitivePagePressed = (pageButtons & ~previousCapacitivePageButtons) != 0;
   previousCapacitivePageButtons = pageButtons;
+#if FREEINK_DEVICE_X3
+  if (deviceIsX3()) {
+    const unsigned long now = millis();
+    sampleUsbHost(now);
+    if (usbLastPollMs != 0 && now - usbLastPollMs < USB_POLL_X3_MS) {
+      usbStateChanged = false;
+      return;
+    }
+    usbLastPollMs = now;
+  }
+#endif
   const bool connected = isUsbConnected();
   usbStateChanged = (connected != lastUsbConnected);
   lastUsbConnected = connected;

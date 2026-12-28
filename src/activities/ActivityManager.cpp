@@ -609,8 +609,14 @@ void ActivityManager::requestUpdateAndWait() {
   // Cannot call while holding RenderLock or it will cause a deadlock
   assert(!holdingRenderLock && "Cannot call requestUpdateAndWait() while holding RenderLock");
 
+#if FREEINK_DEVICE_X3
+  powerManager.setMainLoopBlocked(true);
+#endif
   xTaskNotify(renderTaskHandle, 1, eIncrement);
   ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+#if FREEINK_DEVICE_X3
+  powerManager.setMainLoopBlocked(false);
+#endif
 }
 
 // RenderLock
