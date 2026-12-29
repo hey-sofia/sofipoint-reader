@@ -10,6 +10,9 @@ name: Build & Publish SD Card Fonts
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   FONTS_REPO: crosspoint-reader/crosspoint-fonts
 
