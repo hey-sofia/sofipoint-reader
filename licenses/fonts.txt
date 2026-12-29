@@ -485,6 +485,35 @@ http://scripts.sil.org/OFL
 Full terms: see the shared OFL 1.1 section at the end of this file.
 
 ========================================================================
+Righteous
+Source: lib/EpdFont/builtinFonts/source/Righteous
+========================================================================
+
+Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+(astigma@astigmatic.com), with Reserved Font Names "Righteous"
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+Full terms: see the shared OFL 1.1 section at the end of this file.
+
+========================================================================
+Jost
+Source: lib/EpdFont/builtinFonts/source/Jost
+========================================================================
+
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+Full terms: see the shared OFL 1.1 section at the end of this file.
+
+========================================================================
 Ubuntu Sans and Ubuntu-Vietnamese
 Source: lib/EpdFont/builtinFonts/source/Ubuntu
 ========================================================================

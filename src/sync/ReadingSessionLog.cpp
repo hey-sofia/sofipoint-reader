@@ -14,8 +14,10 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <utility>
 
 #include "SyncRequest.h"
 
@@ -28,6 +30,7 @@ constexpr size_t BATCH_SIZE = 20;  // server limit per request
 // Bounds one manual sync to 200 sessions when a long history is first uploaded.
 constexpr size_t MAX_BATCHES = 10;
 constexpr size_t MAX_LINE = 512;
+constexpr size_t RECENT_BYTES = 48 * 1024;  // read by readRecent()
 constexpr int MAX_TITLE_BYTES = 80;
 
 // Server limits; a session outside them would make the server reject its whole batch.
@@ -153,6 +156,43 @@ bool readingSessionLog::append(const std::string& document, const std::string& b
   file.close();
   if (!written) LOG_ERR("RSL", "Failed to append a reading session");
   return written;
+}
+
+readingSessionLog::Recent readingSessionLog::readRecent(readingFacts::Session* const out, const size_t max) {
+  if (max == 0 || !Storage.exists(LOG_PATH)) return {};
+  HalFile file = Storage.open(LOG_PATH);
+  if (!file) return {};
+  const auto line = makeUniqueNoThrow<char[]>(MAX_LINE + 1);
+  if (!line) return {};
+
+  size_t offset = 0;
+  const bool whole = file.size() <= RECENT_BYTES;
+  if (!whole) {
+    offset = file.size() - RECENT_BYTES;
+    readLine(file, offset, line.get(), MAX_LINE + 1);  // most likely starts inside a line
+  }
+  size_t count = 0;
+  std::string lastPath;
+  JsonDocument entry;
+  while (readLine(file, offset, line.get(), MAX_LINE + 1)) {
+    if (!SyncRequest::parse(entry, line.get(), strlen(line.get()))) continue;
+    const char* document = entry["doc"] | "";
+    const int64_t start = entry["start"] | static_cast<int64_t>(0);
+    const uint32_t seconds = entry["secs"] | static_cast<uint32_t>(0);
+    if (!isDocumentId(document) || start < MIN_START || seconds < MIN_SECONDS || seconds > MAX_SECONDS) continue;
+    lastPath = entry["path"] | "";
+    char hash[9] = {};
+    memcpy(hash, document, 8);
+    out[count++ % max] = {start,
+                          static_cast<uint32_t>(strtoul(hash, nullptr, 16)),
+                          seconds,
+                          static_cast<int16_t>(std::clamp(entry["tz"] | 0, -720, 840)),
+                          static_cast<uint16_t>(std::clamp(entry["from"] | 0, 0, 10000)),
+                          static_cast<uint16_t>(std::clamp(entry["to"] | 0, 0, 10000))};
+  }
+  if (count <= max) return {count, whole, std::move(lastPath)};
+  std::rotate(out, out + count % max, out + max);
+  return {max, false, std::move(lastPath)};
 }
 
 bool readingSessionLog::upload(SyncRequest& sync) {

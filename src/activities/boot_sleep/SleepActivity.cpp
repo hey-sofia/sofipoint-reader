@@ -27,6 +27,7 @@
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "PowerHint.h"
+#include "TalkingDog.h"
 #include "activities/reader/ReaderUtils.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -801,6 +802,8 @@ void SleepActivity::onEnter() {
   switch (SETTINGS.sleepScreen) {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::BLANK):
       return renderBlankSleepScreen();
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::CHATTY_DOG):
+      return renderChattyDogSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
       return renderCustomSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
@@ -1278,6 +1281,16 @@ bool SleepActivity::renderGraySleepImageQuickly(const Bitmap& bitmap, const int 
   renderer.setRenderMode(GfxRenderer::BW);
   if (!ready) bitmap.rewindToData();
   return ready;
+}
+
+void SleepActivity::renderChattyDogSleepScreen() const {
+  // First, because the panel is blank after the clear.
+  const talkingDog::Story story = talkingDog::prepare();
+  clearBeforeSleepImage();
+  renderer.clearScreen();
+  talkingDog::draw(renderer, story);
+  renderer.displayBuffer(kSleepClean);
+  powerHint::saveSleepScreen(renderer);
 }
 
 void SleepActivity::renderBlankSleepScreen() const {
