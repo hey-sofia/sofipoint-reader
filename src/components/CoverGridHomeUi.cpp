@@ -16,6 +16,7 @@
 #include "icons/folder.h"
 #include "icons/library.h"
 #include "icons/settings2.h"
+#include "icons/stones.h"
 #include "icons/transfer.h"
 #include "util/BookProgress.h"
 
@@ -34,7 +35,11 @@ int rememberedThumbHeight = 0;
 CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer)
     : UiAppHost(renderer), coverCache(renderer), renderer(renderer) {}
 
-void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const SlotTab slot, bool continuing) {
+void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const SlotTab slot, bool continuing,
+                            [[maybe_unused]] const bool zendo) {
+#if FREEINK_DEVICE_X3
+  hasZendo = zendo;
+#endif
   books = &recent;
   slotTab = slot;
   hasContinueReading = continuing;
@@ -289,17 +294,23 @@ void CoverGridHomeUi::drawGrid(UiScreen& screen) {
 }
 
 void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
-  static constexpr const uint8_t* ICONS[] = {FolderIcon,   LibraryIcon, BlocksIcon,
-                                             TransferIcon, ChartIcon,   Settings2Icon};
   int count = 0;
-  for (int i = 0; i < 6; ++i) {
-    if (i == 2 && slotTab == SlotTab::NONE) continue;
+  const auto add = [&](const uint8_t* icon) {
+    tabIcons[count] = icon;
     auto& tab = tabItems[count];
     tab.value = books->size() + count;
     tab.selected = selected == tab.value;
     tab.label = nullptr;
     ++count;
-  }
+  };
+  // In the order of HomeActivity::indexToMenuItem().
+  add(FolderIcon);
+  add(LibraryIcon);
+  if (slotTab != SlotTab::NONE) add(slotTab == SlotTab::OPDS ? BookIcon : BlocksIcon);
+  add(TransferIcon);
+  add(ChartIcon);
+  if (hasZendo) add(StonesIcon);
+  add(Settings2Icon);
   tabs.tabs = tabItems.data();
   tabs.count = count;
   tabs.layout = fui::TabBarLayout::SpaceBetween;
@@ -310,9 +321,7 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
   tabs.iconPainter = [](fui::DrawTarget&, fui::Rect iconRect, const fui::TabItem& tab, uint8_t, void* user) {
     const auto& self = *static_cast<CoverGridHomeUi*>(user);
     const int index = tab.value - static_cast<int>(self.books->size());
-    const int icon = self.slotTab == SlotTab::NONE && index >= 2 ? index + 1 : index;
-    const uint8_t* bitmap = icon == 2 && self.slotTab == SlotTab::OPDS ? BookIcon : ICONS[icon];
-    self.renderer.drawIcon(bitmap, iconRect.x, iconRect.y, iconRect.width);
+    self.renderer.drawIcon(self.tabIcons[index], iconRect.x, iconRect.y, iconRect.width);
     return true;
   };
   // No pill fill; the underline marks the selected tab.

@@ -111,6 +111,7 @@ add_subdirectory(clipping_preview)
 add_subdirectory(glyph_bitmap)
 add_subdirectory(bmp_stream_writer)
 add_subdirectory(reading_enhancements)
+add_subdirectory(firmware_image)
 add_subdirectory(reading_facts)
 
 add_subdirectory(clipping_store)

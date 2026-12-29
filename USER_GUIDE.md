@@ -121,6 +121,8 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 **Reading Stats** shows your reading time for each of the last 7 days, and how it compares with the 7 days before. Use **Earlier** and **Later** to see other weeks. On a touch device, swipe right for earlier and left for later. It goes back through about the last 200 reading sessions, and up to 26 weeks. Below the last 7 days are a few facts about your recent reading. Each one appears when the device has enough history for it. The device records your reading only when its clock is set.
 
+**Open sofi-zendo** appears on an X3 that also has sofi-zendo, a separate firmware that shares the device with the reader. It restarts the X3 into sofi-zendo. In the Cover Grid theme, it is the icon of stacked stones. To come back, stop any running session and press **Read**. Until then, the X3 keeps starting sofi-zendo. If the reader says that it couldn't open sofi-zendo, install sofi-zendo again.
+
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
 ### 3.2 Reading Mode
@@ -407,7 +409,7 @@ Older settings carry over when you update: your old tap page-turn choices become
 
 - **Refresh Library** (**Settings → Library**): Rescan the SD card for books while preserving the arrival history of books already in the index.
 
-- **Check for updates**: Check for Crosspoint firmware updates over Wi-Fi. Firmware can also be updated without a USB connection by placing a `firmware.bin` file on the SD card. Neither option is available on the BOOX Picco, which is updated over USB. On the EEGO A4, installation progress updates in roughly 10% steps. The screen may flash once when the result appears.
+- **Check for updates**: Check for Crosspoint firmware updates over Wi-Fi. Firmware can also be updated without a USB connection by placing a `firmware.bin` file on the SD card. On an X3 that also has sofi-zendo, either option replaces it, and the confirmation says so. To keep sofi-zendo, update the reader over USB instead. If it has already been replaced, install the reader over USB, then sofi-zendo again. Neither option is available on the BOOX Picco, which is updated over USB. On the EEGO A4, installation progress updates in roughly 10% steps. The screen may flash once when the result appears.
 
 - **Plugins** (**Settings → Connectivity**): Enable or disable SD-card plugins. Clean installs start disabled; upgrades with existing plugins are kept enabled automatically. Disabling plugins leaves all plugin files on the SD card but stops plugin discovery and execution until they are enabled again.
   - Enabling plugins immediately adds **Plugins** to the Home screen, even when no plugins are installed yet. Sideloaded SD-card plugins work without Plugin Hub.

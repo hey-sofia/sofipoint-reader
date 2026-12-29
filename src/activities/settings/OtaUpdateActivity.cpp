@@ -11,6 +11,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "network/OtaUpdater.h"
+#include "network/SofiZendo.h"
 
 void OtaUpdateActivity::onWifiSelectionComplete(const bool success) {
   if (!success) {
@@ -62,8 +63,10 @@ void OtaUpdateActivity::onWifiSelectionComplete(const bool success) {
   }
   const char* options[] = {tr(STR_CANCEL), tr(STR_UPDATE)};
   // Default the selection to Update so the hardware Confirm button installs,
-  // matching the pre-popup layout (Back = cancel, Confirm = update).
-  confirmPopup.show(tr(STR_NEW_UPDATE), options, 2, 1, [this](const int idx) {
+  // matching the pre-popup layout (Back = cancel, Confirm = update), unless
+  // that would also remove sofi-zendo.
+  const char* title = sofi_zendo::updateQuestion(tr(STR_NEW_UPDATE));
+  confirmPopup.show(title, options, 2, sofi_zendo::installed() ? 0 : 1, [this](const int idx) {
     if (idx == 1) {
       runUpdateInstall();
     } else {

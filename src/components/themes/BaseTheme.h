@@ -140,7 +140,8 @@ enum UIIcon {
   Bookmark,
   Usb,
   Blocks,
-  Chart
+  Chart,
+  Stones
 };
 
 // Default theme implementation (Classic Theme)

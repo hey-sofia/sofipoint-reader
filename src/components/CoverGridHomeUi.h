@@ -22,7 +22,7 @@ class CoverGridHomeUi final : public UiAppHost {
   enum class SlotTab : uint8_t { NONE, PLUGINS, OPDS };
 
   explicit CoverGridHomeUi(GfxRenderer& renderer);
-  void begin(const std::vector<RecentBook>& books, SlotTab slotTab, bool hasContinueReading);
+  void begin(const std::vector<RecentBook>& books, SlotTab slotTab, bool hasContinueReading, bool zendo = false);
   void refreshCoverPaths();
   void setSelection(int selection) { selected = selection; }
   int selectedAction(const MappedInputManager& input);
@@ -56,6 +56,11 @@ class CoverGridHomeUi final : public UiAppHost {
   int pending = -1;
   int progress = -1;
   SlotTab slotTab = SlotTab::NONE;
+#if FREEINK_DEVICE_X3
+  bool hasZendo = false;
+#else
+  static constexpr bool hasZendo = false;
+#endif
   bool hasContinueReading = false;
   char progressText[12]{};
   // Component styles and interaction tables stay off the render task's stack.
@@ -63,5 +68,7 @@ class CoverGridHomeUi final : public UiAppHost {
   freeink::ui::CoverGridProps grid;
   freeink::ui::Rect gridBounds{};
   freeink::ui::TabBarProps tabs;
-  std::array<freeink::ui::TabItem, 6> tabItems;
+  static constexpr int MAX_TABS = 7;
+  std::array<freeink::ui::TabItem, MAX_TABS> tabItems;
+  std::array<const uint8_t*, MAX_TABS> tabIcons{};
 };

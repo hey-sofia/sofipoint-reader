@@ -27,6 +27,7 @@
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "network/SofiZendo.h"
 #include "util/BookProgress.h"
 
 int HomeActivity::getMenuItemCount() const {
@@ -37,6 +38,7 @@ int HomeActivity::getMenuItemCount() const {
   if (slotItem() != HomeMenuItem::NONE) {
     count++;
   }
+  if (hasZendo) count++;
   return count;
 }
 
@@ -276,6 +278,9 @@ void HomeActivity::onEnter() {
   // even when no SD plugins are installed yet so Plugin Hub can be installed
   // from inside the Plugins screen (or users can sideload plugins manually).
   hasPlugins = SETTINGS.pluginsEnabled != 0;
+#if FREEINK_DEVICE_X3
+  hasZendo = sofi_zendo::installed();
+#endif
 
   const auto& metrics = UITheme::getInstance().getMetrics();
   if (UITheme::getInstance().hasCoverGridHome()) {
@@ -293,14 +298,15 @@ void HomeActivity::onEnter() {
                        slot == HomeMenuItem::PLUGINS        ? CoverGridHomeUi::SlotTab::PLUGINS
                        : slot == HomeMenuItem::OPDS_BROWSER ? CoverGridHomeUi::SlotTab::OPDS
                                                             : CoverGridHomeUi::SlotTab::NONE,
-                       hasContinueReading);
+                       hasContinueReading, hasZendo);
   } else if (hasContinueReading &&
              (SETTINGS.uiTheme == CrossPointSettings::LYRA || SETTINGS.uiTheme == CrossPointSettings::COVER_GRID)) {
     continueReadingProgress = loadBookProgress(recentBooks.front().path);
   }
 
   const auto base = static_cast<int>(recentBooks.size());
-  selectorIndex = initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, slotItem());
+  selectorIndex =
+      initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, slotItem(), hasZendo);
 
   // Trigger first update
   requestUpdate();
@@ -362,7 +368,7 @@ void HomeActivity::loop() {
       return;
     }
     const int menuIndex = selectorIndex - static_cast<int>(recentBooks.size());
-    switch (indexToMenuItem(menuIndex, slotItem())) {
+    switch (indexToMenuItem(menuIndex, slotItem(), hasZendo)) {
       case HomeMenuItem::FILE_BROWSER:
         onFileBrowserOpen();
         break;
@@ -380,6 +386,9 @@ void HomeActivity::loop() {
         break;
       case HomeMenuItem::READING_STATS:
         onReadingStatsOpen();
+        break;
+      case HomeMenuItem::ZENDO:
+        onZendoOpen();
         break;
       case HomeMenuItem::SETTINGS_MENU:
         onSettingsOpen();
@@ -604,6 +613,13 @@ void HomeActivity::render(RenderLock&&) {
     menuIcons.insert(menuIcons.begin() + 2, hasPlugins ? Plugins : Book);
   }
 
+#if FREEINK_DEVICE_X3
+  if (hasZendo) {
+    menuItems.insert(menuItems.end() - 1, tr(STR_OPEN_ZENDO));
+    menuIcons.insert(menuIcons.end() - 1, Stones);
+  }
+#endif
+
   if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
     // Insert Continue Reading at the top if enabled in theme
     menuItems.insert(menuItems.begin(), tr(STR_CONTINUE_READING));
@@ -645,6 +661,21 @@ void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 
 void HomeActivity::onReadingStatsOpen() { activityManager.goToReadingStats(); }
+
+void HomeActivity::onZendoOpen() {
+#if FREEINK_DEVICE_X3
+  RenderLock lock;
+  GUI.drawPopup(renderer, tr(STR_OPENING_ZENDO));
+  if (sofi_zendo::startNext()) {
+    LOG_INF("HOME", "Restarting into sofi-zendo");
+    delay(50);  // lets the log out
+    ESP.restart();
+  }
+  GUI.drawPopup(renderer, tr(STR_ZENDO_FAILED));
+  delay(2000);
+  requestUpdate();
+#endif
+}
 
 void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
 
