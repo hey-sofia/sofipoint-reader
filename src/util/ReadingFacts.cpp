@@ -10,6 +10,31 @@ constexpr uint32_t MIN_DAY_SECONDS = 60;
 constexpr uint32_t MIN_NOTABLE_SECONDS = 600;
 
 int64_t localDay(const int64_t time, const int tzMinutes) { return (time + tzMinutes * 60) / DAY; }
+
+// Whether the session can have happened by now; others come from a wrong clock.
+bool isPast(const readingFacts::Session& s, const int64_t now) {
+  return s.start > 0 && s.start + static_cast<int64_t>(s.seconds) <= now + MAX_FUTURE_SECONDS;
+}
+
+const readingFacts::Session* lastPast(const readingFacts::Session* sessions, const size_t count, const int64_t now) {
+  const readingFacts::Session* last = nullptr;
+  for (size_t i = 0; i < count; ++i) {
+    if (isPast(sessions[i], now)) last = &sessions[i];
+  }
+  return last;
+}
+
+// Calls use(local time, seconds) for the part of the session in each clock hour.
+template <typename Use>
+void forEachHour(const readingFacts::Session& s, Use use) {
+  int64_t at = s.start + s.tzMinutes * 60;
+  for (uint32_t left = s.seconds; left > 0;) {
+    const uint32_t part = std::min(left, static_cast<uint32_t>(3600 - at % 3600));
+    use(at, part);
+    at += part;
+    left -= part;
+  }
+}
 }  // namespace
 
 namespace readingFacts {
@@ -41,13 +66,7 @@ Fact Summary::pick(const uint32_t random, const Fact last) const {
 
 Summary summarize(const Session* sessions, const size_t count, const int64_t now, const bool complete) {
   Summary out;
-  const auto valid = [now](const Session& s) {
-    return s.start > 0 && s.start + static_cast<int64_t>(s.seconds) <= now + MAX_FUTURE_SECONDS;
-  };
-  const Session* last = nullptr;
-  for (size_t i = 0; i < count; ++i) {
-    if (valid(sessions[i])) last = &sessions[i];
-  }
+  const Session* const last = lastPast(sessions, count, now);
   if (!last) return out;
 
   const int64_t today = localDay(now, last->tzMinutes);
@@ -61,7 +80,7 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
 
   for (size_t i = 0; i < count; ++i) {
     const Session& s = sessions[i];
-    if (!valid(s)) continue;
+    if (!isPast(s, now)) continue;
     ++used;
     total += s.seconds;
 
@@ -72,15 +91,11 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
       out.longestSeconds = std::max(out.longestSeconds, s.seconds);
     }
 
-    int64_t at = s.start + s.tzMinutes * 60;
-    for (uint32_t left = s.seconds; left > 0;) {
-      const uint32_t part = std::min(left, static_cast<uint32_t>(3600 - at % 3600));
+    forEachHour(s, [&](const int64_t at, const uint32_t part) {
       hourSeconds[(at / 3600) % 24] += part;
       const int64_t partAge = std::max<int64_t>(0, today - at / DAY);
       if (partAge < DAYS) daySeconds[partAge] += part;
-      at += part;
-      left -= part;
-    }
+    });
 
     if (s.book == last->book) pace.add(s.seconds, s.fromBp, s.toBp);
   }
@@ -111,6 +126,31 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   if (knownDays >= 14 && previousWeek >= MIN_NOTABLE_SECONDS && out.weekSeconds > previousWeek) add(Fact::BetterWeek);
   if (out.streakDays >= 3) add(Fact::Streak);
   return out;
+}
+
+int Days::weekMinutes(const int week) const {
+  int total = 0;
+  for (int day = 0; day < 7; ++day) total += minutes(week * 7 + day);
+  return total;
+}
+
+void countDays(Days& out, const Session* const sessions, const size_t count, const int64_t now, const bool complete) {
+  const Session* const last = lastPast(sessions, count, now);
+  if (!last) return;
+  out.today = localDay(now, last->tzMinutes);
+  int64_t oldestAge = 0;
+  for (size_t i = 0; i < count; ++i) {
+    const Session& s = sessions[i];
+    if (!isPast(s, now)) continue;
+    oldestAge = std::max(oldestAge, out.today - localDay(s.start, s.tzMinutes));
+    forEachHour(s, [&out](const int64_t at, const uint32_t part) {
+      const int64_t age = std::max<int64_t>(0, out.today - at / DAY);
+      if (age < Days::COUNT) out.seconds[age] += part;
+    });
+  }
+  // Without the complete history, the oldest day may be only partly known.
+  const int64_t weeks = complete ? oldestAge / 7 + 1 : std::max<int64_t>(1, oldestAge / 7);
+  out.weeks = static_cast<int>(std::min<int64_t>(weeks, Days::COUNT / 7));
 }
 
 readingPace::Pace bookPace(Session* const sessions, const size_t count, const uint32_t book) {

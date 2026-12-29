@@ -19,7 +19,16 @@
 class Activity;    // forward declaration
 class RenderLock;  // forward declaration
 
-enum class HomeMenuItem { NONE, FILE_BROWSER, LIBRARY, PLUGINS, OPDS_BROWSER, FILE_TRANSFER, SETTINGS_MENU };
+enum class HomeMenuItem {
+  NONE,
+  FILE_BROWSER,
+  LIBRARY,
+  PLUGINS,
+  OPDS_BROWSER,
+  FILE_TRANSFER,
+  READING_STATS,
+  SETTINGS_MENU
+};
 
 /**
  * ActivityManager
@@ -110,6 +119,7 @@ class ActivityManager {
   bool goToLibrary(bool restoreView = false);
   void goToBrowser();
   void goToPlugins();
+  void goToReadingStats();
   bool goToReader(std::string path, bool allowFastInitialRefresh = false);
   // Leaves a book for the screen it was opened from.
   void goToBookOrigin();

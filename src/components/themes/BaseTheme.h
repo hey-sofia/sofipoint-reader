@@ -139,7 +139,8 @@ enum UIIcon {
   Hotspot,
   Bookmark,
   Usb,
-  Blocks
+  Blocks,
+  Chart
 };
 
 // Default theme implementation (Classic Theme)
@@ -252,8 +253,9 @@ class BaseTheme {
   virtual void drawSideButtonHints(const GfxRenderer& renderer, const char* topBtn, const char* bottomBtn) const;
   // Menu row height as DRAWN by drawButtonMenu. HomeActivity builds its touch
   // grid from this, so hit bands always match the visuals (RoundedRaff derives
-  // its row height from the font, not the metrics table).
-  virtual int getMenuRowHeight(const GfxRenderer& renderer) const;
+  // its row height from the font, not the metrics table). Lower where `count` rows
+  // from `top` would reach the button hints.
+  virtual int getMenuRowHeight(const GfxRenderer& renderer, int top, int count) const;
   // Also draws the wall clock opposite the battery when the user enabled
   // SETTINGS.clockShowInHeader and an RTC is present. On touch boards a
   // tappable back button leads the band (see HeaderBackTapTarget); root

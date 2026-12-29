@@ -21,6 +21,7 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 - **Find in Book**: a reader menu item that searches the open EPUB for a word or phrase and jumps to a match.
 - **Longer chapter titles**: in the chapter list, long titles wrap over up to four lines instead of being cut off after one. The toolbar menu's Contents panel still shows one line.
 - **Time left in the chapter**: the status bar can show how long the rest of the chapter takes at your own speed in that EPUB, in place of the page count. Small marks can also show where chapters start on the book progress bar. Turn them on in **Settings > Reader > Customise Status Bar**.
+- **Reading stats**: a screen on the Home menu with your reading time for the last 7 days, day by day, and for earlier weeks. It also shows how many days in a row you have read, your longest sitting, when you usually read and the time left in your last book.
 - **Shorter reader menu**: the list menu keeps bookmarks, display options and the less used items in three groups, so there is less to scroll past.
 - **Mark as Finished**: a reader menu item that marks an EPUB as finished without paging to the end.
 

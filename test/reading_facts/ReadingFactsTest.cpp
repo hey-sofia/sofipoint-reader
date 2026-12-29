@@ -17,6 +17,11 @@ Session at(const int daysAgo, const int hour, const uint32_t minutes, const uint
 Summary run(const std::vector<Session>& sessions, const int64_t now = NOW, const bool complete = true) {
   return summarize(sessions.data(), sessions.size(), now, complete);
 }
+Days daysOf(const std::vector<Session>& sessions, const int64_t now = NOW, const bool complete = true) {
+  Days out;
+  countDays(out, sessions.data(), sessions.size(), now, complete);
+  return out;
+}
 bool has(const Summary& s, const Fact fact) { return s.has(fact); }
 }  // namespace
 
@@ -156,4 +161,34 @@ TEST(ReadingFacts, PickNeverRepeatsWhenThereIsAChoice) {
   }
   s.factCount = 1;
   EXPECT_EQ(s.pick(5, Fact::LongestSitting), Fact::LongestSitting);
+}
+
+TEST(ReadingFacts, DaysAddUpByWeek) {
+  const std::vector<Session> sessions = {at(15, 20, 10), at(8, 20, 30), at(7, 20, 15), at(6, 23, 120), at(0, 9, 25)};
+  const Days d = daysOf(sessions);
+  EXPECT_EQ(d.today, 20000);
+  EXPECT_EQ(d.weeks, 3);
+  EXPECT_EQ(d.minutes(0), 25);
+  EXPECT_EQ(d.minutes(5), 60);  // after midnight
+  EXPECT_EQ(d.minutes(6), 60);
+  EXPECT_EQ(d.weekMinutes(0), 145);
+  EXPECT_EQ(d.weekMinutes(1), 45);
+  EXPECT_EQ(d.weekMinutes(2), 10);
+}
+
+TEST(ReadingFacts, DaysKeepOnlyWholeWeeksOfAnIncompleteLog) {
+  const std::vector<Session> sessions = {at(20, 20, 10), at(0, 9, 25)};
+  EXPECT_EQ(daysOf(sessions).weeks, 3);
+  EXPECT_EQ(daysOf(sessions, NOW, false).weeks, 2);  // day 20 may be partly known
+  const std::vector<Session> recent = {at(3, 20, 10), at(0, 9, 25)};
+  EXPECT_EQ(daysOf(recent, NOW, false).weeks, 1);
+}
+
+TEST(ReadingFacts, DaysIgnoreWhatIsTooOldOrInTheFuture) {
+  const std::vector<Session> sessions = {at(Days::COUNT, 20, 10), at(-3, 12, 50), at(1, 9, 25)};
+  const Days d = daysOf(sessions);
+  EXPECT_EQ(d.weeks, Days::COUNT / 7);
+  EXPECT_EQ(d.weekMinutes(0), 25);
+  EXPECT_EQ(d.weekMinutes(d.weeks - 1), 0);
+  EXPECT_EQ(daysOf(sessions, 0).weeks, 0);  // clock not set
 }
