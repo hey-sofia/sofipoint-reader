@@ -7,7 +7,6 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 #### Speed and battery
 
 - **Faster sleep screen (X3)**: the sleep image or book cover appears without a blank white screen first. Going to sleep from a book takes about 3 seconds instead of 6. X3s with the UC8279 screen keep CrossPoint's timing.
-- **Faster first screen after waking (X3)**: your page or Home is drawn over the sleep screen with a short refresh instead of a long flashing one. Custom sleep images and book covers still get the long one. X3s with the UC8279 screen keep CrossPoint's timing.
 - **Lower power use while reading (X3)**: the processor light-sleeps while a page is on screen and while the screen refreshes. It stays awake when WiFi, Bluetooth or USB is in use.
 
 #### Sleep and wake
