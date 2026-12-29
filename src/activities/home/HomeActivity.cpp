@@ -615,7 +615,7 @@ void HomeActivity::render(RenderLock&&) {
 
 #if FREEINK_DEVICE_X3
   if (hasZendo) {
-    menuItems.insert(menuItems.end() - 1, tr(STR_OPEN_ZENDO));
+    menuItems.insert(menuItems.end() - 1, tr(STR_ZENDO));
     menuIcons.insert(menuIcons.end() - 1, Stones);
   }
 #endif

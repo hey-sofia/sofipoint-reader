@@ -121,7 +121,7 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 **Reading Stats** shows your reading time for each of the last 7 days, and how it compares with the 7 days before. Use **Earlier** and **Later** to see other weeks. On a touch device, swipe right for earlier and left for later. It goes back through about the last 200 reading sessions, and up to 26 weeks. Below the last 7 days are a few facts about your recent reading. Each one appears when the device has enough history for it. The device records your reading only when its clock is set.
 
-**Open sofi-zendo** appears on an X3 that also has sofi-zendo, a separate firmware that shares the device with the reader. It restarts the X3 into sofi-zendo. In the Cover Grid theme, it is the icon of stacked stones. To come back, stop any running session and press **Read**. Until then, the X3 keeps starting sofi-zendo. If the reader says that it couldn't open sofi-zendo, install sofi-zendo again.
+**sofi-zendo** appears on an X3 that also has sofi-zendo, a separate firmware that shares the device with the reader. It restarts the X3 into sofi-zendo. In the Cover Grid theme, it is the icon of stacked stones. To come back, stop any running session and press **Read**. Until then, the X3 keeps starting sofi-zendo. If the reader says that it couldn't open sofi-zendo, install sofi-zendo again.
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
