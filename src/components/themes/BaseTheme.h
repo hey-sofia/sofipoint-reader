@@ -179,7 +179,7 @@ constexpr ThemeMetrics values = {.batteryWidth = 15,
                                  .homeCoverTileHeight = 400,
                                  .homeRecentBooksCount = 1,
                                  .homeContinueReadingInMenu = false,
-                                 .homeMenuTopOffset = 10,
+                                 .homeMenuTopOffset = 20,
                                  .buttonHintsHeight = 40,
                                  .sideButtonHintsWidth = 30,
                                  .progressBarHeight = 16,
@@ -253,9 +253,10 @@ class BaseTheme {
   virtual void drawSideButtonHints(const GfxRenderer& renderer, const char* topBtn, const char* bottomBtn) const;
   // Menu row height as DRAWN by drawButtonMenu. HomeActivity builds its touch
   // grid from this, so hit bands always match the visuals (RoundedRaff derives
-  // its row height from the font, not the metrics table). Lower where `count` rows
-  // from `top` would reach the button hints.
+  // its row height from the font, not the metrics table).
   virtual int getMenuRowHeight(const GfxRenderer& renderer, int top, int count) const;
+  // `preferred`, or less if `count` rows from `top` would otherwise reach the button hints.
+  static int fitMenuRowHeight(const GfxRenderer& renderer, int preferred, int top, int count);
   // Also draws the wall clock opposite the battery when the user enabled
   // SETTINGS.clockShowInHeader and an RTC is present. On touch boards a
   // tappable back button leads the band (see HeaderBackTapTarget); root

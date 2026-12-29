@@ -737,21 +737,24 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
   }
 }
 
-int BaseTheme::getMenuRowHeight(const GfxRenderer& renderer, const int top, const int count) const {
+int BaseTheme::fitMenuRowHeight(const GfxRenderer& renderer, const int preferred, const int top, const int count) {
   const auto& metrics = UITheme::getInstance().getMetrics();
   constexpr int GAP_ABOVE_HINTS = 4;
   const int available = renderer.getScreenHeight() - metrics.buttonHintsHeight - GAP_ABOVE_HINTS - top;
   const int fitting = available / std::max(1, count) - metrics.menuSpacing;
-  return std::min(metrics.menuRowHeight, std::max(fitting, renderer.getLineHeight(UI_12_FONT_ID)));
+  return std::min(preferred, std::max(fitting, renderer.getLineHeight(UI_12_FONT_ID)));
+}
+
+int BaseTheme::getMenuRowHeight(const GfxRenderer& renderer, const int top, const int count) const {
+  return fitMenuRowHeight(renderer, UITheme::getInstance().getMetrics().menuRowHeight, top, count);
 }
 
 void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                                const std::function<std::string(int index)>& buttonLabel,
                                const std::function<UIIcon(int index)>& rowIcon) const {
-  const int top = rect.y + BaseMetrics::values.verticalSpacing;
-  const int rowHeight = getMenuRowHeight(renderer, top, buttonCount);
+  const int rowHeight = getMenuRowHeight(renderer, rect.y, buttonCount);
   for (int i = 0; i < buttonCount; ++i) {
-    const int tileY = top + i * (rowHeight + BaseMetrics::values.menuSpacing);
+    const int tileY = rect.y + i * (rowHeight + BaseMetrics::values.menuSpacing);
 
     const bool selected = selectedIndex == i;
 

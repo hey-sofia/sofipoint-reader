@@ -5,7 +5,7 @@
 
 #include "ReadingPace.h"
 
-// Facts about recent reading for the sleep screen, worked out from the reading session log.
+// Facts about recent reading for the sleep screen and the reading stats, worked out from the reading session log.
 namespace readingFacts {
 
 struct Session {

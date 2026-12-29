@@ -135,8 +135,8 @@ void RoundedRaffTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
   }
 }
 
-int RoundedRaffTheme::getMenuRowHeight(const GfxRenderer& renderer, int, int) const {
-  return renderer.getLineHeight(kTitleFontId) + 20;  // 10px top + 10px bottom
+int RoundedRaffTheme::getMenuRowHeight(const GfxRenderer& renderer, const int top, const int count) const {
+  return fitMenuRowHeight(renderer, renderer.getLineHeight(kTitleFontId) + 20, top, count);  // 10px top + 10px bottom
 }
 
 void RoundedRaffTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,

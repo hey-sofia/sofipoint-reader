@@ -1,5 +1,6 @@
 #include "ReadingStatsActivity.h"
 
+#include <FontCacheManager.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
 #include <Logging.h>
@@ -57,7 +58,14 @@ void ReadingStatsActivity::onEnter() {
   } else {
     LOG_ERR("STAT", "OOM: reading sessions");
   }
+  loaded = true;
   requestUpdate();
+}
+
+void ReadingStatsActivity::onExit() {
+  Activity::onExit();
+  // The large font leaves about 12 KB unpacked, which Home needs for its cover.
+  if (auto* fontCache = renderer.getFontCacheManager()) fontCache->releaseSdFontCaches();
 }
 
 void ReadingStatsActivity::showWeek(const int newWeek) {
@@ -81,8 +89,8 @@ void ReadingStatsActivity::loop() {
   buttonNavigator.onNext([this] { showWeek(week - 1); });
 }
 
-void ReadingStatsActivity::drawTotals(const int x, int& y, const int width) const {
-  char text[64];
+void ReadingStatsActivity::drawTotals(const int week, const int x, int& y, const int width) const {
+  char text[128];
   if (week == 0) {
     snprintf(text, sizeof(text), "%s", tr(STR_STATS_LAST_7_DAYS));
   } else {
@@ -116,7 +124,7 @@ void ReadingStatsActivity::drawTotals(const int x, int& y, const int width) cons
   y += renderer.getLineHeight(SMALL_FONT_ID);
 }
 
-void ReadingStatsActivity::drawBars(const int x, const int y, const int width, const int height) const {
+void ReadingStatsActivity::drawBars(const int week, const int x, const int y, const int width, const int height) const {
   const int lineHeight = renderer.getLineHeight(SMALL_FONT_ID);
   const int baseline = y + height - lineHeight - 10;
   const int fullHeight = baseline - y - lineHeight - 2;
@@ -128,7 +136,7 @@ void ReadingStatsActivity::drawBars(const int x, const int y, const int width, c
     const bool today = day == 0;
     const auto style = today ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR;
     const int center = x + (2 * column + 1) * width / 14;
-    char text[16];
+    char text[24];
 
     if (const int minutes = days.minutes(day); minutes > 0) {
       const int barHeight = std::max(4, minutes * fullHeight / most);
@@ -189,6 +197,8 @@ void ReadingStatsActivity::drawFacts(const int x, int y, const int width, const 
 }
 
 void ReadingStatsActivity::render(RenderLock&&) {
+  if (!loaded) return;
+  const int shownWeek = week;  // the main loop may change it meanwhile
   renderer.clearScreen();
   const auto& metrics = UITheme::getInstance().getMetrics();
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, renderer.getScreenWidth(), metrics.headerHeight},
@@ -211,19 +221,19 @@ void ReadingStatsActivity::render(RenderLock&&) {
       y += lineHeight;
     }
   } else {
-    drawTotals(x, y, width);
+    drawTotals(shownWeek, x, y, width);
     y += metrics.verticalSpacing;
     // The same height in every week, whether or not the facts are shown.
     const int factsHeight = MAX_ROWS * (renderer.getLineHeight(UI_10_FONT_ID) + 2 * ROW_PADDING);
     const int barsHeight =
         std::clamp(bottom - y - 2 * metrics.verticalSpacing - factsHeight, BARS_MIN_HEIGHT, BARS_MAX_HEIGHT);
-    drawBars(x, y, width, barsHeight);
+    drawBars(shownWeek, x, y, width, barsHeight);
     // They describe reading up to now, not the week on screen.
-    if (week == 0) drawFacts(x, y + barsHeight + metrics.verticalSpacing, width, bottom);
+    if (shownWeek == 0) drawFacts(x, y + barsHeight + metrics.verticalSpacing, width, bottom);
   }
 
-  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", week + 1 < days.weeks ? tr(STR_STATS_EARLIER) : "",
-                                            week > 0 ? tr(STR_STATS_LATER) : "");
+  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", shownWeek + 1 < days.weeks ? tr(STR_STATS_EARLIER) : "",
+                                            shownWeek > 0 ? tr(STR_STATS_LATER) : "");
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
 }

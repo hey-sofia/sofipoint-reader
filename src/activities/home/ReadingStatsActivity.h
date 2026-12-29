@@ -8,17 +8,19 @@ class ReadingStatsActivity final : public Activity {
   ButtonNavigator buttonNavigator;
   readingFacts::Days days;
   readingFacts::Summary facts;
-  int week = 0;  // weeks back from the last 7 days
+  int week = 0;         // weeks back from the last 7 days
+  bool loaded = false;  // set last: the render task may run before the log is read
 
   void showWeek(int newWeek);
-  void drawTotals(int x, int& y, int width) const;
-  void drawBars(int x, int y, int width, int height) const;
+  void drawTotals(int week, int x, int& y, int width) const;
+  void drawBars(int week, int x, int y, int width, int height) const;
   void drawFacts(int x, int y, int width, int bottom) const;
 
  public:
   explicit ReadingStatsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
       : Activity("ReadingStats", renderer, mappedInput) {}
   void onEnter() override;
+  void onExit() override;
   void loop() override;
   void render(RenderLock&&) override;
 };
