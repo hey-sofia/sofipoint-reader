@@ -19,7 +19,7 @@ bool onScreen();
 void setOnScreen(bool shown);
 
 // Draws over the current screen and leaves the framebuffer as it was. Needs the RenderLock.
-void drawSleepPhase(GfxRenderer& renderer, int phase);
+void drawSleepPhase(const GfxRenderer& renderer, int phase);
 
 // Call right after display.begin(true). Shows the moon and waits: true, with a sun, once the
 // button was held long enough; false if it was released first. Draws nothing after an early release.
@@ -29,13 +29,13 @@ void addToFrame(const GfxRenderer& renderer);
 
 // The sleep screen, so that the moon can be drawn over it and taken away. Only for screens whose
 // framebuffer matches the panel, so not for greys.
-void saveSleepScreen(GfxRenderer& renderer);
+void saveSleepScreen(const GfxRenderer& renderer);
 void forgetSleepScreen();
 // Takes the picture away. False if no sleep screen was saved: all of it must be drawn again.
 bool restoreSleepScreen(GfxRenderer& renderer);
 #else
 constexpr bool onScreen() { return false; }
-inline void saveSleepScreen(GfxRenderer&) {}
+inline void saveSleepScreen(const GfxRenderer&) {}
 inline void forgetSleepScreen() {}
 #endif
 }  // namespace powerHint

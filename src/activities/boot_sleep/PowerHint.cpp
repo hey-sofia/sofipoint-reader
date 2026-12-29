@@ -61,7 +61,7 @@ void drawBox(const GfxRenderer& renderer, const Picture picture, const bool inve
     constexpr float DIAGONAL = 0.7071f;
     constexpr float RAYS[][2] = {{1, 0},  {DIAGONAL, DIAGONAL},   {0, 1},  {-DIAGONAL, DIAGONAL},
                                  {-1, 0}, {-DIAGONAL, -DIAGONAL}, {0, -1}, {DIAGONAL, -DIAGONAL}};
-    for (const auto& ray : RAYS) {
+    for (const float* ray : RAYS) {
       for (int r = 22; r <= 31; ++r) {
         renderer.fillRect(cx + static_cast<int>(std::lround(r * ray[0])) - LINE / 2,
                           cy + static_cast<int>(std::lround(r * ray[1])) - LINE / 2, LINE, LINE, ink);
@@ -120,7 +120,7 @@ void refreshOnWake() { display.displayBuffer(HalDisplay::FAST_REFRESH, /*turnOff
 bool powerHint::onScreen() { return shown; }
 void powerHint::setOnScreen(const bool value) { shown = value; }
 
-void powerHint::drawSleepPhase(GfxRenderer& renderer, const int phase) {
+void powerHint::drawSleepPhase(const GfxRenderer& renderer, const int phase) {
   const auto background = copyBox(renderer);  // about 1.2 KB, freed after the refresh
   if (!background) {
     LOG_ERR("PWR", "No memory for the power button moon");
@@ -165,7 +165,7 @@ bool powerHint::holdToWake(GfxRenderer& renderer) {
 
 void powerHint::addToFrame(const GfxRenderer& renderer) { drawBox(renderer, wakePicture); }
 
-void powerHint::saveSleepScreen(GfxRenderer& renderer) {
+void powerHint::saveSleepScreen(const GfxRenderer& renderer) {
   if (!supported()) return;
   HalFile file;
   if (!Storage.openFileForWrite("PWR", SLEEP_SCREEN_FILE, file)) return;
