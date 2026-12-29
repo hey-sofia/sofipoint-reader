@@ -153,13 +153,21 @@ class EpubReaderActivity final : public ReaderActivity {
   struct SavedPosition {
     int spineIndex;
     int pageNumber;
+    bool fromLink;  // false: a chapter, percentage, search, bookmark or clipping jump
   };
   static constexpr int MAX_FOOTNOTE_DEPTH = 3;
+  static constexpr uint16_t JUMP_FLAG = 0x8000;  // in links.bin: set when !fromLink
   SavedPosition savedPositions[MAX_FOOTNOTE_DEPTH] = {};
   int footnoteDepth = 0;
   // The back-stack outlives the reader (sleep, home) in links.bin so Back
   // still returns to where a followed link was tapped.
   void saveLinkStack() const;
+  void pushSavedPosition(bool fromLink);  // needs the RenderLock
+  bool canReturnFromLink() const { return footnoteDepth > 0 && savedPositions[footnoteDepth - 1].fromLink; }
+  // Someone who reads on after a jump has settled there: Back then leaves the book again.
+  static constexpr uint8_t TURNS_TO_SETTLE = 10;
+  uint8_t turnsSinceJump = 0;
+  void noteTurnAfterJump();
   void loadLinkStack();
 
   uint16_t buildViewportWidth = 0;

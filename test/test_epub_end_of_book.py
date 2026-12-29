@@ -16,6 +16,10 @@ page_turn = between("bool EpubReaderActivity::pageTurn(bool", "bool EpubReaderAc
 end_of_book = between("bool EpubReaderActivity::isAtEndOfBook()", "void EpubReaderActivity::onEndOfBookReplaced()")
 clear_jumps = between("void EpubReaderActivity::clearPendingJumps()", "bool EpubReaderActivity::saveProgress(int")
 toolbar = between("bool EpubReaderActivity::usesToolbarMenu()", "std::string EpubReaderActivity::currentChapterTitle()")
+jumps = between("void EpubReaderActivity::pushSavedPosition(", "void EpubReaderActivity::saveLinkStack()") + between(
+    "void EpubReaderActivity::restoreSavedPosition()", "void EpubReaderActivity::prepareForSleep()")
+header = (ROOT / "src/activities/reader/EpubReaderActivity.h").read_text()
+jump_state = "  struct SavedPosition {" + header.split("  struct SavedPosition {", 1)[1].split("  void noteTurnAfterJump();", 1)[0]
 mark_case = source.split("case EpubReaderMenuActivity::MenuAction::MARK_FINISHED: {", 1)[1]
 mark = "        {\n          RenderLock lock;" + mark_case.split("        {\n          RenderLock lock;", 1)[1].split(
     "        requestUpdate();\n      });", 1
@@ -51,6 +55,7 @@ bool replacer = false;
 bool anyEndOfBookReplacer() { return replacer; }
 }  // namespace pluginevents
 unsigned long millis() { return 0; }
+#define LOG_DBG(...)
 struct Epub {
   int getSpineItemsCount() const { return 3; }
 };
@@ -77,6 +82,9 @@ struct EpubReaderActivity {
   int savedSpine = -1;
   int lastSavedSpineIndex = -1;
   bool lastSavedAtEnd = false;
+""" + jump_state + r"""
+  void noteTurnAfterJump();
+  void restoreSavedPosition();
   void clearDeferredReposition() {}
   void clearPendingJumps();
   void requestUpdate() {}
@@ -113,7 +121,7 @@ struct EpubReaderActivity {
   }
   bool at(int spine, int page) const { return currentSpineIndex == spine && section && section->currentPage == page; }
 };
-""" + page_turn + end_of_book + clear_jumps + toolbar + r"""
+""" + page_turn + jumps + end_of_book + clear_jumps + toolbar + r"""
 int main() {
   // Turning past the last page and back keeps the page and leaves no jump for the next chapter.
   EpubReaderActivity turned;
@@ -173,6 +181,55 @@ int main() {
     failed.markFinished();
     assert(failed.savedSpine == 3 && failed.isPositionAtBookEnd());
   }
+
+  // Back returns from a jump, also when the target page was still waiting to be found.
+  pluginevents::replacer = false;
+  EpubReaderActivity jumped;
+  jumped.openAt(0, 4);
+  jumped.pushSavedPosition(false);
+  jumped.openAt(1, 0);
+  jumped.pendingPageJump = 3;
+  jumped.restoreSavedPosition();
+  jumped.paint();
+  assert(jumped.at(0, 4) && jumped.footnoteDepth == 0);
+
+  // Marking as finished is final: Back must not reopen the page from before a jump.
+  jumped.pushSavedPosition(false);
+  jumped.markFinished();
+  assert(jumped.isAtEndOfBook() && jumped.footnoteDepth == 0);
+  jumped.openAt(0, 4);
+
+  // Going back resumes a book that counted as finished.
+  jumped.pushSavedPosition(false);
+  jumped.bookFinished = true;
+  jumped.restoreSavedPosition();
+  jumped.paint();
+  assert(jumped.at(0, 4) && !jumped.bookFinished);
+
+  // Reading on settles at the new place and drops the jumps, but never the link below them.
+  const auto turnBackAndForth = [&jumped](const int turns) {
+    for (int i = 0; i < turns; i++) jumped.pageTurn(i % 2 == 0);
+  };
+  jumped.pushSavedPosition(true);
+  jumped.openAt(1, 0);
+  turnBackAndForth(20);
+  assert(jumped.footnoteDepth == 1 && jumped.canReturnFromLink());
+  jumped.pushSavedPosition(false);
+  jumped.pushSavedPosition(false);
+  turnBackAndForth(9);
+  assert(jumped.footnoteDepth == 3 && !jumped.canReturnFromLink());
+  turnBackAndForth(1);
+  assert(jumped.footnoteDepth == 1 && jumped.canReturnFromLink());
+
+  // The oldest place makes room, and the finished screen is not a place to return to.
+  for (int page = 1; page <= 4; page++) {
+    jumped.openAt(1, page);
+    jumped.pushSavedPosition(false);
+  }
+  assert(jumped.footnoteDepth == 3 && jumped.savedPositions[0].pageNumber == 2);
+  jumped.currentSpineIndex = 3;
+  jumped.pushSavedPosition(false);
+  assert(jumped.savedPositions[2].pageNumber == 4);
 }
 """
 

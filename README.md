@@ -4,15 +4,28 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 
 ### What SofiPoint adds
 
-- **Lower power use while reading (X3)**: the processor light-sleeps while a page is on screen and while the screen refreshes. It stays awake when WiFi, Bluetooth or USB is in use.
+#### Speed and battery
+
 - **Faster sleep screen (X3)**: the sleep image or book cover appears without a blank white screen first. Going to sleep from a book takes about 3 seconds instead of 6. X3s with the UC8279 screen keep CrossPoint's timing.
+- **Lower power use while reading (X3)**: the processor light-sleeps while a page is on screen and while the screen refreshes. It stays awake when WiFi, Bluetooth or USB is in use.
+
+#### Sleep and wake
+
 - **Quicker, clearer power button (X3)**: a moon fills up while you hold Power to sleep, and turns into a sun when the X3 wakes. Let go early to cancel. Waking no longer waits for a full firmware check; that part needs the build below, installed over USB. X3s with the UC8279 screen do not show the pictures.
-- **Find in Book**: a reader menu item that searches the open EPUB for a word or phrase and jumps to a match.
 - **A sleep screen that talks**: the Chatty dog sleep screen shows the SofiPoint dog on TV with a fact about your recent reading, or in space with the progress through your book. The dog also replaces the logo on the start-up screen.
+- **Stays awake on a computer (X3)**: auto-sleep waits for up to an hour without use while the X3 is connected to a computer that is on. It still sleeps as usual on a charger.
+
+#### Getting around
+
+- **Back takes you back**: in an EPUB, after jumping to a chapter, percentage, search result, bookmark or clipping, Back returns to the page you were on. Leaving a book, Back returns to where you opened it: Home, the Library or its folder.
+- **Find in Book**: a reader menu item that searches the open EPUB for a word or phrase and jumps to a match.
+- **Longer chapter titles**: in the chapter list, long titles wrap over up to four lines instead of being cut off after one. The toolbar menu's Contents panel still shows one line.
 - **Shorter reader menu**: the list menu keeps bookmarks, display options and the less used items in three groups, so there is less to scroll past.
 - **Mark as Finished**: a reader menu item that marks an EPUB as finished without paging to the end.
+
+#### Updates
+
 - **Its own updates**: the on-device update check looks for SofiPoint releases, so it won't replace SofiPoint with CrossPoint.
-- **Stays awake on a computer (X3)**: auto-sleep waits for up to an hour without use while the X3 is connected to a computer that is on. It still sleeps as usual on a charger.
 
 ### Install SofiPoint
 

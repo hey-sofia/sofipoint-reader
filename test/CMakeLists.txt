@@ -84,6 +84,7 @@ add_subdirectory(chapter_position)
 add_subdirectory(book_metadata_cache)
 add_subdirectory(home_button)
 add_subdirectory(wake_hold)
+add_subdirectory(book_exit)
 add_subdirectory(button_press_navigation)
 
 add_subdirectory(inflate_stream)

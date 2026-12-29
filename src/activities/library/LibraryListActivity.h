@@ -31,7 +31,7 @@
 // indexed book so an allocation failure remains recoverable on the C3.
 class LibraryListActivity final : public UiTabListActivity {
  public:
-  LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool restoreView = false);
 
   void onEnter() override;
   void onExit() override;
@@ -78,6 +78,8 @@ class LibraryListActivity final : public UiTabListActivity {
   void openSearch();
   // Shared tail of row activation and the options menu's Open entry.
   void openBookByPath(const std::string& path);
+  // Reopens the tab and row the last book was opened from.
+  void restoreLastView();
   void promptRebuildIndex();
   void resetAfterRebuild();
   // Recent-row long-press menu: open / remove from recents / delete / rebuild.
@@ -145,6 +147,7 @@ class LibraryListActivity final : public UiTabListActivity {
   void refreshOverlap();
 
   library::LibraryIndexFile index;
+  const bool restoreView;
   int activeTabIndex = 0;
   library::SortOrder sortOrder = library::SortOrder::RecentDesc;
   // One bit per tab; Recent starts descending (newest first).

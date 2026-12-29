@@ -177,8 +177,7 @@ void ReaderActivity::flushReaderSession() {
 }
 
 bool ReaderActivity::handleBackNavigation() {
-  return ReaderUtils::handleBackNavigation(mappedInput, activityManager, bookPath.c_str(),
-                                           {this, [](void* ctx) { static_cast<ReaderActivity*>(ctx)->onGoHome(); }});
+  return ReaderUtils::handleBackNavigation(mappedInput, activityManager, bookPath.c_str());
 }
 
 bool ReaderActivity::handleEndOfBookReached() {
@@ -225,11 +224,7 @@ bool ReaderActivity::onTapZoneAction(const tap_zones::Action action) {
   switch (action) {
     case tap_zones::Action::Back:
       haptic_feedback::touchAction();
-      if (SETTINGS.backShortToFileBrowser) {
-        activityManager.goToFileBrowser(bookPath);
-      } else {
-        onGoHome();
-      }
+      ReaderUtils::leaveBook(activityManager, bookPath.c_str(), /*longPress=*/false);
       return true;
     case tap_zones::Action::FullRefresh:
       haptic_feedback::touchAction();

@@ -23,6 +23,7 @@ class CrossPointState : public PersistableStore<CrossPointState> {
   bool showBootScreen = true;
   uint8_t lastSleepFact = 0;   // readingFacts::Fact
   uint8_t lastSleepScene = 0;  // talkingDog::Scene
+  uint8_t bookOrigin = 0;      // BookOrigin
 
   static const char* getFilePath() { return "/.crosspoint/state.json"; }
   void toJson(JsonDocument& doc) const;

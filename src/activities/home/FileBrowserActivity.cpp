@@ -215,6 +215,13 @@ void FileBrowserActivity::onEnter() {
 
   auto root = Storage.open(basepath.c_str());
   if (!root) {
+    // A finished book may just have been moved to the Read folder: show the folder it was in.
+    basepath = FsHelpers::extractFolderPath(basepath);
+    root = Storage.open(basepath.c_str());
+    if (root && root.isDirectory()) {
+      loadFiles();
+      return;
+    }
     basepath = "/";
     loadFiles();
   } else if (!root.isDirectory()) {

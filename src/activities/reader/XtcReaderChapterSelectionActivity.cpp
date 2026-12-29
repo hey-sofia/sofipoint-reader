@@ -108,6 +108,9 @@ void XtcReaderChapterSelectionActivity::buildScreen(UiScreen& screen) {
   props.items = rowItems.data();
   props.count = static_cast<uint16_t>(rowItems.size());
   props.action = ACTION_ROW;
+  // Long titles wrap instead of being cut off.
+  props.labelText = screen.theme().bodyText;
+  props.labelText.maxLines = 4;
   syncListViewport(screen, props);
   screen.list(props);
 }
