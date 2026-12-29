@@ -192,7 +192,7 @@ void ReadingStatsActivity::drawFacts(const int x, const int top, const int width
     drawRow(tr(STR_STATS_USUAL_TIME), value);
   }
   if (facts.has(Fact::TimeLeft)) {
-    factText::duration(value, sizeof(value), (facts.secondsLeft + 150) / 300 * 300);
+    factText::duration(value, sizeof(value), readingFacts::roundTimeLeft(facts.secondsLeft));
     drawRow(tr(STR_STATS_TIME_LEFT), value);
   }
 }

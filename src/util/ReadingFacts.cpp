@@ -8,6 +8,9 @@ constexpr int64_t MAX_FUTURE_SECONDS = 300;
 constexpr int DAYS = 64;  // longest streak counted
 constexpr uint32_t MIN_DAY_SECONDS = 60;
 constexpr uint32_t MIN_NOTABLE_SECONDS = 600;
+constexpr uint16_t FIRST_PAGES_BP = 300;
+constexpr uint16_t FINISHED_BP = 9900;
+constexpr uint64_t MAX_FINISH_DAYS = 90;
 
 int64_t localDay(const int64_t time, const int tzMinutes) { return (time + tzMinutes * 60) / DAY; }
 
@@ -53,6 +56,17 @@ void Summary::remove(const Fact fact) {
   factCount = static_cast<uint8_t>(std::remove(facts, facts + factCount, fact) - facts);
 }
 
+void Summary::clearBook() {
+  remove(Fact::TimeLeft);
+  book = 0;
+  secondsLeft = 0;
+  speedBp = 0;
+  bookStart = 0;
+  bookSeconds = 0;
+  bookSittings = 0;
+  finishDays = 0;
+}
+
 bool Summary::has(const Fact fact) const { return std::find(facts, facts + factCount, fact) != facts + factCount; }
 
 Fact Summary::pick(const uint32_t random, const Fact last) const {
@@ -63,6 +77,8 @@ Fact Summary::pick(const uint32_t random, const Fact last) const {
   if (factCount == 1) return facts[0];
   return facts[(previous - facts + 1 + random % (factCount - 1)) % factCount];
 }
+
+uint32_t roundTimeLeft(const uint32_t seconds) { return std::max<uint32_t>(300, (seconds + 150) / 300 * 300); }
 
 Summary summarize(const Session* sessions, const size_t count, const int64_t now, const bool complete) {
   Summary out;
@@ -77,6 +93,9 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   size_t recent = 0;
   readingPace::Pace pace;
   int64_t oldestAge = 0;
+  int64_t bookAge = 0;  // of its first session in the log
+  uint32_t bookWeekSeconds = 0;
+  const Session* previousOfBook = nullptr;
 
   for (size_t i = 0; i < count; ++i) {
     const Session& s = sessions[i];
@@ -97,7 +116,29 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
       if (partAge < DAYS) daySeconds[partAge] += part;
     });
 
-    if (s.book == last->book) pace.add(s.seconds, s.fromBp, s.toBp);
+    if (s.book != last->book) continue;
+    pace.add(s.seconds, s.fromBp, s.toBp);
+    if (!previousOfBook) bookAge = age;
+    if (age < 7) bookWeekSeconds += s.seconds;
+    if (s.fromBp < FIRST_PAGES_BP && (!previousOfBook || previousOfBook->toBp >= FINISHED_BP)) {
+      // The first time, or once more from the start.
+      out.bookStart = s.start;
+      out.bookSeconds = 0;
+      out.bookSittings = 0;
+    }
+    if (out.bookStart > 0) {
+      out.bookSeconds += s.seconds;
+      ++out.bookSittings;
+    }
+    previousOfBook = &s;
+  }
+
+  out.book = last->book;
+  // Less than a minute would show as nothing.
+  if (out.bookSeconds < 60) {
+    out.bookStart = 0;
+    out.bookSeconds = 0;
+    out.bookSittings = 0;
   }
 
   uint32_t previousWeek = 0;
@@ -111,12 +152,18 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   // The oldest day may be only partly read.
   const int64_t knownDays = complete ? INT64_MAX : oldestAge;
   out.streakMayBeLonger = out.streakDays > 0 && (day == DAYS || day >= knownDays);
-  if (knownDays < 7) out.weekSeconds = 0;
+  if (knownDays < 7 || out.weekSeconds < 60) out.weekSeconds = 0;
+  if (knownDays >= 14) out.previousWeekSeconds = previousWeek;
   out.favouriteHour = static_cast<uint8_t>(std::max_element(hourSeconds, hourSeconds + 24) - hourSeconds);
-  if (pace.known() && last->toBp < 9900) {
+  if (pace.known() && last->toBp < FINISHED_BP) {
     out.secondsLeft =
         static_cast<uint32_t>(static_cast<uint64_t>(pace.seconds) * (10000 - last->toBp) / pace.progressBp);
     out.speedBp = static_cast<uint16_t>(static_cast<uint64_t>(pace.progressBp) * 3600 / pace.seconds);
+    if (bookWeekSeconds >= MIN_NOTABLE_SECONDS) {
+      const uint64_t days = std::min<int64_t>(7, bookAge + 1);
+      const uint64_t finish = (out.secondsLeft * days + bookWeekSeconds - 1) / bookWeekSeconds;
+      if (finish <= MAX_FINISH_DAYS) out.finishDays = static_cast<uint8_t>(finish);
+    }
   }
 
   const auto add = [&out](const Fact fact) { out.facts[out.factCount++] = fact; };

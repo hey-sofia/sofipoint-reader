@@ -192,3 +192,76 @@ TEST(ReadingFacts, DaysIgnoreWhatIsTooOldOrInTheFuture) {
   EXPECT_EQ(d.weekMinutes(d.weeks - 1), 0);
   EXPECT_EQ(daysOf(sessions, 0).weeks, 0);  // clock not set
 }
+
+TEST(ReadingFacts, BookTotalsCountFromItsFirstPages) {
+  const Summary s = run({at(3, 20, 30, 0, 500), at(2, 20, 60, 0, 900, 2), at(1, 20, 30, 500, 1000)});
+  EXPECT_EQ(s.bookSeconds, 3600u);
+  EXPECT_EQ(s.bookSittings, 2);
+  EXPECT_EQ(s.bookStart, at(3, 20, 30).start);
+}
+
+TEST(ReadingFacts, BookTotalsNeedTheFirstPagesInTheLog) {
+  const Summary s = run({at(3, 20, 30, 2000, 2500), at(1, 20, 30, 0, 3000)});
+  EXPECT_EQ(s.bookStart, 0);
+  EXPECT_EQ(s.bookSeconds, 0u);
+  EXPECT_EQ(s.bookSittings, 0);
+}
+
+TEST(ReadingFacts, ReadingABookAgainStartsNewTotals) {
+  const Summary s = run({at(9, 20, 60, 0, 5000), at(8, 20, 60, 5000, 10000), at(1, 20, 30, 0, 1000)});
+  EXPECT_EQ(s.bookSeconds, 1800u);
+  EXPECT_EQ(s.bookSittings, 1);
+}
+
+TEST(ReadingFacts, FinishFollowsTheLastSevenDays) {
+  // An hour a day at 10% an hour, half way through.
+  std::vector<Session> sessions;
+  for (int day = 4; day >= 0; --day) sessions.push_back(at(day, 20, 60, (4 - day) * 1000, (5 - day) * 1000));
+  EXPECT_EQ(run(sessions).finishDays, 5);
+  // Nothing read for more than a week.
+  EXPECT_EQ(run(sessions, NOW + 8 * 86400).finishDays, 0);
+  // A few minutes a day in a long book.
+  EXPECT_EQ(run({at(1, 20, 6, 0, 10), at(0, 20, 6, 10, 20)}).finishDays, 0);
+}
+
+TEST(ReadingFacts, PreviousWeekNeedsTwoKnownWeeks) {
+  const std::vector<Session> sessions = {at(12, 20, 40), at(8, 20, 20), at(1, 20, 30)};
+  EXPECT_EQ(run(sessions).previousWeekSeconds, 3600u);
+  EXPECT_EQ(run(sessions, NOW, false).previousWeekSeconds, 0u);
+}
+
+TEST(ReadingFacts, SecondsAreNotShownAsReading) {
+  Session brief = at(0, 20, 0, 0, 200);
+  brief.seconds = 40;
+  const Summary s = run({brief});
+  EXPECT_EQ(s.bookSittings, 0);
+  EXPECT_EQ(s.bookStart, 0);
+  EXPECT_EQ(s.weekSeconds, 0u);
+}
+
+TEST(ReadingFacts, NamesTheBookOfTheLastPastSession) {
+  // The newest session was logged while the clock ran ahead.
+  EXPECT_EQ(run({at(1, 20, 30, 0, 1000, 7), at(-3, 20, 30, 0, 1000, 8)}).book, 7u);
+}
+
+TEST(ReadingFacts, ClearBookKeepsTheOtherFacts) {
+  std::vector<Session> sessions;
+  for (int day = 4; day >= 0; --day) sessions.push_back(at(day, 20, 60, (4 - day) * 1000, (5 - day) * 1000));
+  Summary s = run(sessions);
+  ASSERT_TRUE(has(s, Fact::TimeLeft));
+  s.clearBook();
+  EXPECT_FALSE(has(s, Fact::TimeLeft));
+  EXPECT_TRUE(has(s, Fact::Streak));
+  EXPECT_EQ(s.secondsLeft, 0u);
+  EXPECT_EQ(s.speedBp, 0);
+  EXPECT_EQ(s.bookSeconds, 0u);
+  EXPECT_EQ(s.bookSittings, 0);
+  EXPECT_EQ(s.finishDays, 0);
+  EXPECT_EQ(s.streakDays, 5);
+}
+
+TEST(ReadingFacts, TimeLeftIsRoundedToFiveMinutes) {
+  EXPECT_EQ(roundTimeLeft(20), 300u);
+  EXPECT_EQ(roundTimeLeft(779), 900u);
+  EXPECT_EQ(roundTimeLeft(5400), 5400u);
+}

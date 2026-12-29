@@ -18,11 +18,12 @@ namespace {
 constexpr char SLEEP_SCREEN_FILE[] = "/.crosspoint/sleep_screen.bin";
 constexpr int BOX = 96;
 
-enum class Picture : uint8_t { Crescent, HalfMoon, FullMoon, Sun };
+enum class Picture : uint8_t { Crescent, HalfMoon, FullMoon, Book, Sun };
 
 std::atomic<bool> shown{false};
 Picture wakePicture = Picture::Crescent;
-std::unique_ptr<uint8_t[]> boxBackground;  // the sleep screen behind the wake picture
+auto moonOrientation = GfxRenderer::Orientation::Portrait;  // of the screen under the moon
+std::unique_ptr<uint8_t[]> boxBackground;                   // the sleep screen behind the wake picture
 
 int boxX(const GfxRenderer& renderer) { return (renderer.getScreenWidth() - BOX) / 2; }
 int boxY(const GfxRenderer& renderer) { return renderer.getScreenHeight() / 8; }
@@ -53,6 +54,22 @@ void drawBox(const GfxRenderer& renderer, const Picture picture, const bool inve
   const int cx = x + BOX / 2;
   const int cy = y + BOX / 2;
   const bool ink = !inverse;
+  if (picture == Picture::Book) {
+    constexpr int WIDTH = 46;
+    constexpr int HEIGHT = 60;
+    const int left = cx - WIDTH / 2;
+    const int top = cy - HEIGHT / 2;
+    renderer.fillRoundedRect(left, top, WIDTH, HEIGHT, 6, black);
+    renderer.fillRoundedRect(left + LINE, top + LINE, WIDTH - 2 * LINE, HEIGHT - 2 * LINE, 3, white);
+    renderer.fillRect(left + 9, top, 2, HEIGHT, ink);  // the spine
+    // A small crescent on the cover.
+    constexpr int MOON = 12;
+    const int moonX = left + (WIDTH + 8) / 2;
+    fillDisc(renderer, moonX, cy, MOON, -1, ink);
+    fillDisc(renderer, moonX, cy, MOON - 2, -1, !ink);
+    fillDisc(renderer, moonX, cy, MOON, 0.3f, ink);
+    return;
+  }
   const int radius = picture == Picture::Sun ? 15 : 28;
   fillDisc(renderer, cx, cy, radius, -1, ink);
   if (picture == Picture::FullMoon) return;
@@ -115,27 +132,39 @@ class PortraitScope {
 // Without turning the panel off again, the first refresh after a wake becomes a slow one of the
 // whole screen.
 void refreshOnWake() { display.displayBuffer(HalDisplay::FAST_REFRESH, /*turnOffScreen=*/true); }
+
+void drawOver(const GfxRenderer& renderer, const Picture picture, const bool panelMayBeOff) {
+  const auto background = copyBox(renderer);  // about 1.2 KB, freed after the refresh
+  if (!background) {
+    LOG_ERR("PWR", "No memory for the power button picture");
+    return;
+  }
+  drawBox(renderer, picture);
+  if (panelMayBeOff) {
+    renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+  } else {
+    renderer.displayBuffer(HalDisplay::FAST_REFRESH);  // quicker
+  }
+  shown = true;
+  // Only the panel keeps the picture: the next refresh of any kind takes it away.
+  restoreBox(renderer, background.get());
+}
 }  // namespace
 
 bool powerHint::onScreen() { return shown; }
 void powerHint::setOnScreen(const bool value) { shown = value; }
 
 void powerHint::drawSleepPhase(const GfxRenderer& renderer, const int phase) {
-  const auto background = copyBox(renderer);  // about 1.2 KB, freed after the refresh
-  if (!background) {
-    LOG_ERR("PWR", "No memory for the power button moon");
-    return;
-  }
-  drawBox(renderer, phase <= 0 ? Picture::Crescent : phase == 1 ? Picture::HalfMoon : Picture::FullMoon);
-  if (phase <= 0) {
-    // The panel may be off: displayBuffer() would then flash the whole screen.
-    renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
-  } else {
-    renderer.displayBuffer(HalDisplay::FAST_REFRESH);  // quicker
-  }
-  shown = true;
-  // Only the panel keeps the moon: the next refresh of any kind takes it away.
-  restoreBox(renderer, background.get());
+  moonOrientation = renderer.getOrientation();
+  // At first the panel may be off, and an ordinary refresh would flash the whole screen.
+  drawOver(renderer, phase <= 0 ? Picture::Crescent : phase == 1 ? Picture::HalfMoon : Picture::FullMoon, phase <= 0);
+}
+
+void powerHint::drawCoverWait(GfxRenderer& renderer) {
+  const auto before = renderer.getOrientation();
+  renderer.setOrientation(moonOrientation);  // in the place of the moon
+  drawOver(renderer, Picture::Book, false);
+  renderer.setOrientation(before);
 }
 
 bool powerHint::holdToWake(GfxRenderer& renderer) {

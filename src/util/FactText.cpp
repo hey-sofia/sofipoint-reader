@@ -25,6 +25,14 @@ void factText::hour(char* const out, const size_t size, const int hour) {
   }
 }
 
+void factText::time(char* const out, const size_t size, const int hour, const int minute) {
+  if (SETTINGS.clockFormat == 1) {
+    snprintf(out, size, "%d:%02d %s", (hour + 11) % 12 + 1, minute, hour < 12 ? "AM" : "PM");
+  } else {
+    snprintf(out, size, "%02d:%02d", hour, minute);
+  }
+}
+
 void factText::nthWord(char* const out, const size_t size, const char* words, int n) {
   while (n > 0 && *words) {
     if (*words++ == ' ') --n;

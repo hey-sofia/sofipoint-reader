@@ -178,6 +178,7 @@ readingSessionLog::Recent readingSessionLog::readRecent(readingFacts::Session* c
     readLine(file, offset, line.get(), MAX_LINE + 1);  // most likely starts inside a line
   }
   size_t count = 0;
+  uint32_t lastBook = 0;
   std::string lastPath;
   JsonDocument entry;
   while (readLine(file, offset, line.get(), MAX_LINE + 1)) {
@@ -186,17 +187,18 @@ readingSessionLog::Recent readingSessionLog::readRecent(readingFacts::Session* c
     const int64_t start = entry["start"] | static_cast<int64_t>(0);
     const uint32_t seconds = entry["secs"] | static_cast<uint32_t>(0);
     if (!isDocumentId(document) || start < MIN_START || seconds < MIN_SECONDS || seconds > MAX_SECONDS) continue;
+    lastBook = bookKey(document);
     lastPath = entry["path"] | "";
     out[count++ % max] = {start,
-                          bookKey(document),
+                          lastBook,
                           seconds,
                           static_cast<int16_t>(std::clamp(entry["tz"] | 0, -720, 840)),
                           static_cast<uint16_t>(std::clamp(entry["from"] | 0, 0, 10000)),
                           static_cast<uint16_t>(std::clamp(entry["to"] | 0, 0, 10000))};
   }
-  if (count <= max) return {count, whole, std::move(lastPath)};
+  if (count <= max) return {count, whole, lastBook, std::move(lastPath)};
   std::rotate(out, out + count % max, out + max);
-  return {max, false, std::move(lastPath)};
+  return {max, false, lastBook, std::move(lastPath)};
 }
 
 bool readingSessionLog::upload(SyncRequest& sync) {

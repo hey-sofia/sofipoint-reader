@@ -756,8 +756,11 @@ void SleepActivity::onEnter() {
   // The remaining sleep screens draw fresh content in normal polarity. This
   // activity draws directly from onEnter (outside ActivityManager's
   // per-render polarity resolution), so clear any inversion left over from a
-  // night-mode reader render.
-  display.setInverted(false);
+  // night-mode reader render. Chatty dog does so later: it may still change the
+  // moon, and a change of polarity would make that flash the whole screen.
+  if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::CHATTY_DOG || !powerHint::onScreen()) {
+    display.setInverted(false);
+  }
 
   // The full moon of a held power button already says it.
   const bool showPopup = !powerHint::onScreen();
@@ -1284,8 +1287,14 @@ bool SleepActivity::renderGraySleepImageQuickly(const Bitmap& bitmap, const int 
 }
 
 void SleepActivity::renderChattyDogSleepScreen() const {
+  releaseSdFontCachesForDecode(renderer);
   // First, because the panel is blank after the clear.
-  const talkingDog::Story story = talkingDog::prepare();
+  const talkingDog::Story story = talkingDog::prepare([&] {
+    if (!powerHint::onScreen()) return;  // the popup says it already
+    RenderLock lock;
+    powerHint::drawCoverWait(renderer);
+  });
+  display.setInverted(false);
   clearBeforeSleepImage();
   renderer.clearScreen();
   talkingDog::draw(renderer, story);

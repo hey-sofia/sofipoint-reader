@@ -33,7 +33,8 @@ uint32_t bookKey(const char* document);
 struct Recent {
   size_t count = 0;
   bool complete = false;  // nothing older was left out
-  std::string lastPath;   // book of the newest session, empty when not recorded
+  uint32_t lastBook = 0;  // Session::book of the newest session
+  std::string lastPath;   // path of that book, empty when not recorded
 };
 // Copies the newest sessions into out, oldest first. Reads only the last 48 KB of the log.
 Recent readRecent(readingFacts::Session* out, size_t max);

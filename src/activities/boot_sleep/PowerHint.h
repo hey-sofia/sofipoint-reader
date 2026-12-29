@@ -20,6 +20,8 @@ void setOnScreen(bool shown);
 
 // Draws over the current screen and leaves the framebuffer as it was. Needs the RenderLock.
 void drawSleepPhase(const GfxRenderer& renderer, int phase);
+// Turns the full moon into a book, for a wait while its cover is made. Same rules as above.
+void drawCoverWait(GfxRenderer& renderer);
 
 // Call right after display.begin(true). Shows the moon and waits: true, with a sun, once the
 // button was held long enough; false if it was released first. Draws nothing after an early release.
@@ -35,6 +37,7 @@ void forgetSleepScreen();
 bool restoreSleepScreen(GfxRenderer& renderer);
 #else
 constexpr bool onScreen() { return false; }
+inline void drawCoverWait(GfxRenderer&) {}
 inline void saveSleepScreen(const GfxRenderer&) {}
 inline void forgetSleepScreen() {}
 #endif
