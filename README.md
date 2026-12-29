@@ -12,7 +12,23 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 #### Sleep and wake
 
 - **Quicker, clearer power button (X3)**: a moon fills up while you hold Power to sleep, and turns into a sun when the X3 wakes. Let go early to cancel. Waking no longer waits for a full firmware check; that part needs the build below, installed over USB. X3s with the UC8279 screen do not show the pictures.
-- **A sleep screen that talks**: the Chatty dog sleep screen shows the SofiPoint dog with your current book, its cover and facts about your reading. There are three screens, which take turns: on TV, in space, and on the front page of a newspaper. The dog also replaces the logo on the start-up screen.
+- **A sleep screen that talks**: the Chatty dog sleep screen shows the SofiPoint dog with your current book, its cover and facts about your reading. There are five screens, which take turns: on TV, in space, on the front page of a newspaper, on a clock of the hours you read, and over a city that grows with your reading. The dog also replaces the logo on the start-up screen.
+
+  <details>
+  <summary>Pictures of the Chatty dog screens</summary>
+
+  The book and the numbers are made up.
+
+  <p>
+    <img src="./docs/images/sleep-screens/chatty-dog-tv.png" width="260" alt="On TV">
+    <img src="./docs/images/sleep-screens/chatty-dog-space.png" width="260" alt="In space">
+    <img src="./docs/images/sleep-screens/chatty-dog-newspaper.png" width="260" alt="In the newspaper">
+    <img src="./docs/images/sleep-screens/chatty-dog-clock.png" width="260" alt="On the clock">
+    <img src="./docs/images/sleep-screens/chatty-dog-city.png" width="260" alt="Over the city">
+  </p>
+
+  </details>
+
 - **Stays awake on a computer (X3)**: auto-sleep waits for up to an hour without use while the X3 is connected to a computer that is on. It still sleeps as usual on a charger.
 
 #### Getting around

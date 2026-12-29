@@ -15,6 +15,8 @@ enum class Scene : uint8_t {
   Tv,         // one main fact, and the last 7 days
   Space,      // the way through the book
   Newspaper,  // needs facts about the book as well
+  Clock,      // the hours of the day, needs a usual one
+  City,       // the last 14 days, needs reading on a few of them
   Count
 };
 
@@ -37,7 +39,8 @@ struct Story {
   Date bookFinish;
   int8_t weekday = 0;  // 0 is Sunday
   char time[12] = "";
-  float moon = 0;  // see moonPhase()
+  float moon = 0;       // see moonPhase()
+  uint8_t battery = 0;  // percent, 0 when unknown
 };
 
 // Reads the log, picks the next scene and another fact than last time, and saves which. The first

@@ -636,13 +636,15 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 
 #### Reading facts
 
-The **Chatty dog** screen has three scenes, which take turns. Each shows the title, author and cover of the last book you opened that is started (at least 1%) and not finished:
+The **Chatty dog** screen has five scenes, which take turns. Each shows the title and cover of the last book you opened that is started (at least 1%) and not finished, and all but the city show its author:
 
 - **On TV**: one main fact, such as your longest sitting, the hour you read the most, or how long is left in your last book. It changes each time if there is more than one. Below it are the time read and left in your book, your usual reading time, your days in a row, and your reading on each of the last 7 days. The channel number is the hour you read the most.
 - **In space**: a rocket shows how far you are in your book. The panel below it has the percentage, the time left, your speed, the time read so far, the number of sittings and your days in a row.
 - **In the newspaper**: a short report about your book, a chart of the last 7 days in minutes, some more facts, and the phase of the moon.
+- **On the clock**: a dial of 24 hours, with midnight at the top. The longer the bar, the more you read in that hour; the black one is your usual hour. Around it are the phase of the moon, the battery level, the number of books on the go and your longest sitting in the last 30 days.
+- **Over the city**: a house for each of the last 14 days, today on the right. Each filled window stands for 5 minutes of reading, or more if you had a very long day; the screen says how many. The flying saucer lights up your best day.
 
-The scenes in space and in the newspaper need a book that you have started and not finished. The newspaper also needs the clock, and either some reading in the last 7 days or enough history for that book.
+All scenes except the TV need a book that you have started and not finished. The newspaper, clock and city scenes also need the device's clock to be set. The newspaper needs either some reading in the last 7 days or enough history for that book. The clock scene needs at least 8 reading sessions and an hour of reading in total. The city needs reading on at least 3 of the last 14 days.
 
 Facts that are not known are left out or shown as "--". The start date, the time read so far and the number of sittings are shown only when your recent reading sessions (at most 256) go back to the first pages of the book. The finish date assumes that you keep reading this book as much as in the last 7 days.
 
