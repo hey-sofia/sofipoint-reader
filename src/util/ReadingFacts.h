@@ -20,14 +20,22 @@ struct Session {
 enum class Fact : uint8_t { None, LongestSitting, FavouriteHour, TimeLeft, BetterWeek, Streak, Progress, OpenBooks };
 
 struct Summary {
-  uint32_t longestSeconds = 0;  // last 30 days
-  uint32_t weekSeconds = 0;     // last 7 days, today included
-  uint32_t secondsLeft = 0;     // in the book read last, at its measured speed
-  uint16_t streakDays = 0;      // up to today, or yesterday when nothing was read today
+  uint32_t longestSeconds = 0;       // last 30 days
+  uint32_t weekSeconds = 0;          // last 7 days, today included
+  uint32_t previousWeekSeconds = 0;  // the 7 days before, 0 when not completely known
+  uint32_t secondsLeft = 0;          // in the book read last, at its measured speed
+  uint16_t streakDays = 0;           // up to today, or yesterday when nothing was read today
   bool streakMayBeLonger = false;
   uint8_t favouriteHour = 0;
   uint32_t daySeconds[7] = {};  // today first
   uint16_t speedBp = 0;         // progress per hour in the book read last, 0 when unknown
+
+  // The book read last, since its first pages. All 0 when the log does not reach back to them.
+  int64_t bookStart = 0;  // Unix time
+  uint32_t bookSeconds = 0;
+  uint16_t bookSittings = 0;
+  // Days until its end, read as much each day as in the last 7 days. 0 when unknown or far away.
+  uint8_t finishDays = 0;
 
   uint8_t bookPercent = 0;  // of the unfinished book opened last
   uint8_t openBooks = 0;    // recent books that are started and not finished

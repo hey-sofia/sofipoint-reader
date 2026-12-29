@@ -630,18 +630,25 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 | **Transparent**    | A BMP or PNG overlay drawn over the current screen. Supports PNG and 32-bit BGRA alpha transparency, and treats white as transparent in regular BMPs. Falls back to **Dark** if no valid overlay image is found. |
 | **Cover + Transparent** | The **Transparent** overlay drawn over the cover of the last opened book, from any screen. Falls back to **Transparent** behavior if there is no book cover, and to the plain cover if no valid overlay image is found. |
 | **None**           | A blank screen.                                                                                                              |
-| **Chatty dog**     | The SofiPoint dog on TV or in space, with facts about your reading (see below).                                              |
+| **Chatty dog**     | The SofiPoint dog with your current book and facts about your reading (see below).                                           |
 
 #### Reading facts
 
-The **Chatty dog** screen has two scenes, which take turns:
+The **Chatty dog** screen has three scenes, which take turns. Each shows the title, author and cover of the unfinished book that you opened last:
 
-- **On TV**: the dog tells you something about your recent reading, such as your longest sitting, the hour you read the most, or how long is left in your last book. It picks a different fact each time if there is more than one. The channel number is the hour you read the most, and the bars show your reading on each of the last 7 days, compared with the best of them.
-- **In space**: a rocket shows how far you are in your book. The panel below it has the percentage, the reading time left and your speed. This scene needs a book that you have started and not finished.
+- **On TV**: one main fact, such as your longest sitting, the hour you read the most, or how long is left in your last book. It changes each time if there is more than one. Below it are the time read and left in your book, and your reading on each of the last 7 days. The channel number is the hour you read the most.
+- **In space**: a rocket shows how far you are in your book. The panel below it has the percentage, the time left, your speed, the time read so far, the number of sittings and your days in a row.
+- **In the newspaper**: a short report about your book, a chart of the last 7 days in minutes, some more facts, and the phase of the moon.
 
-How far you are in your book, and how many recent books you have started, are known right away. The other facts appear once there is enough history for them. If they never do, check that the clock is set. With nothing to tell, the TV is off air.
+The scenes in space and in the newspaper need a book that you have started and not finished. The newspaper also needs enough reading in that book to write about, and the clock.
 
-The history comes from the reading sessions that the device saves on the SD card (`/.crosspoint/reading_sessions.jsonl`). They are worked out on the device, and the screen never shows the book's title. If you use CrossPoint Sync, it can also upload these sessions, without titles or paths: see [Syncing While Reading](#syncing-while-reading).
+Facts that are not known are left out or shown as "--". The start date, the time read so far and the number of sittings need a reading log that goes back to the first pages of the book. The finish date assumes that you keep reading this book as much as in the last 7 days.
+
+The first time a book appears here, its cover has to be prepared, so going to sleep takes longer. A book without a cover gets its title on a plain one. The title and cover can be seen by anyone who looks at the sleeping device.
+
+How far you are in your book, and how many recent books you have started, are known right away. The other facts appear once there is enough history for them. If they never do, check that the clock is set. When there is nothing to show, the TV says so.
+
+The history comes from the reading sessions that the device saves on the SD card (`/.crosspoint/reading_sessions.jsonl`). They are worked out on the device. If you use CrossPoint Sync, it can also upload these sessions, without titles or paths: see [Syncing While Reading](#syncing-while-reading).
 
 #### Cover settings
 

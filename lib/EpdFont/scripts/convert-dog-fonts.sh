@@ -21,9 +21,11 @@ convert() {  # name, point size, font file
   echo "Generated ../builtinFonts/$1.h"
 }
 
-python -m fontTools.varLib.instancer "$SOURCE/Jost/Jost[wght].ttf" wght=500 --output "$TEMP/medium.ttf"
+python -m fontTools.varLib.instancer "$SOURCE/Jost/Jost[wght].ttf" wght=400 --output "$TEMP/regular.ttf"
 python -m fontTools.varLib.instancer "$SOURCE/Jost/Jost[wght].ttf" wght=600 --output "$TEMP/semibold.ttf"
 
-convert dog_title_19 19 "$SOURCE/Righteous/Righteous-Regular.ttf"
-convert dog_text_11 11 "$TEMP/medium.ttf"
-convert dog_label_9 9 "$TEMP/semibold.ttf"
+convert dog_title_17 17 "$SOURCE/Righteous/Righteous-Regular.ttf"
+convert dog_title_12 12 "$SOURCE/Righteous/Righteous-Regular.ttf"
+convert dog_text_9 9 "$TEMP/regular.ttf"
+convert dog_bold_9 9 "$TEMP/semibold.ttf"
+convert dog_label_8 8 "$TEMP/semibold.ttf"

@@ -1,30 +1,47 @@
 #pragma once
 
+#include <string>
+
 #include "util/ReadingFacts.h"
 
 class GfxRenderer;
 
-// The Chatty dog sleep screen: the SofiPoint dog tells a fact about recent reading.
+// The Chatty dog sleep screen: the SofiPoint dog with the current book and facts about recent reading.
 namespace talkingDog {
 
-// The order they take turns in.
+// The order they take turns in. All but the first need a started book.
 enum class Scene : uint8_t {
-  Broadcast,  // on TV, telling a fact
-  Mission,    // in a space helmet, with the progress through the book; needs a started book
+  Tv,         // one main fact, and the last 7 days
+  Space,      // the way through the book
+  Newspaper,  // needs facts about the book as well
   Count
 };
 
-struct Story {
-  Scene scene = Scene::Broadcast;
-  readingFacts::Summary facts;
-  readingFacts::Fact fact = readingFacts::Fact::None;  // told in the broadcast
-  bool speedKnown = false;                             // speed and time left are of the book shown
-  int8_t weekday = -1;                                 // 0 is Sunday, -1 while the clock is not set
-  int8_t month = 0;                                    // 0 is January
-  int8_t monthDay = 0;
+struct Date {
+  int16_t year = 0;
+  int8_t month = 0;  // 0 is January
+  int8_t day = 0;    // 0 while unknown
 };
 
-// Reads the log, picks the next scene and another fact than last time, and saves which.
+struct Story {
+  Scene scene = Scene::Tv;
+  readingFacts::Summary facts;
+  readingFacts::Fact fact = readingFacts::Fact::None;  // the main one on TV
+  // The unfinished book opened last. No title without one.
+  std::string title;
+  std::string author;
+  std::string cover;
+  bool bookKnown = false;  // the facts about the book read last are about this one
+  Date today;
+  Date bookStart;
+  Date bookFinish;
+  int8_t weekday = 0;  // 0 is Sunday
+  char time[12] = "";
+  float moon = 0;  // see moonPhase()
+};
+
+// Reads the log, picks the next scene and another fact than last time, and saves which. The first
+// time with a book this also makes its cover.
 Story prepare();
 // Draws in black on the cleared framebuffer. Adds its fonts to the renderer.
 void draw(GfxRenderer& renderer, const Story& story);
