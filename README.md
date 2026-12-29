@@ -22,6 +22,7 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 - **Longer chapter titles**: in the chapter list, long titles wrap over up to four lines instead of being cut off after one. The toolbar menu's Contents panel still shows one line.
 - **Time left in the chapter**: the status bar can show how long the rest of the chapter takes at your own speed in that EPUB, in place of the page count. Small marks can also show where chapters start on the book progress bar. Turn them on in **Settings > Reader > Customise Status Bar**.
 - **Reading Stats**: a screen on the Home menu with your reading time for the last 7 days, day by day, and for earlier weeks. It also shows how many days in a row you have read, your longest sitting in the last 30 days, when you usually read and the time left in your last book.
+- **Room for sofi-zendo (X3)**: if sofi-zendo, a small desk companion with its own firmware, is also on the device, the Home menu can open it. A firmware update from the SD card or over WiFi warns you first, because it would replace sofi-zendo.
 - **Shorter reader menu**: the list menu keeps bookmarks, display options and the less used items in three groups, so there is less to scroll past.
 - **Mark as Finished**: a reader menu item that marks an EPUB as finished without paging to the end.
 

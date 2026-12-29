@@ -27,6 +27,7 @@ enum class HomeMenuItem {
   OPDS_BROWSER,
   FILE_TRANSFER,
   READING_STATS,
+  ZENDO,
   SETTINGS_MENU
 };
 
