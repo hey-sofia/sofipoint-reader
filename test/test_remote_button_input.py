@@ -451,7 +451,7 @@ void enterDeepSleep() { slept = true; }
 #define LOG_DBG(...) ((void)0)
 void dispatchSleep(MappedInputManager& mappedInputManager, HalGPIO& gpio,
                    bool powerDoubleClickEnabled, unsigned long allowSleepAt,
-                   unsigned long loopStartTime = millis()) {
+                   unsigned long loopStartTime = millis(), bool waitForMoon = false) {
   slept = forwardedRelease = false;
   if (mappedInputManager.wasPowerReleaseConsumed()) {
 """ + release_guard + "  const bool awaitingClickWindow =" + sleep_dispatch + r"""
@@ -460,6 +460,8 @@ void dispatchSleep(MappedInputManager& mappedInputManager, HalGPIO& gpio,
 void checkSleepDispatch(MappedInputManager& input, HalGPIO& gpio) {
   dispatchSleep(input, gpio, false, 0);
   assert(slept && !forwardedRelease);
+  dispatchSleep(input, gpio, false, 0, millis(), true);
+  assert(!slept && !forwardedRelease);  // The X3's moon is not full yet.
   dispatchSleep(input, gpio, true, 0);  // A long release is not a double-click candidate.
   assert(slept && !forwardedRelease);
   dispatchSleep(input, gpio, false, millis() + 1);

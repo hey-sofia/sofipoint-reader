@@ -95,6 +95,13 @@ If the frontlight doesn't come back on after the device wakes from sleep, check 
 To turn the device on or off, **press and hold the Power button for approximately half a second**.
 In the **[Controls Settings](#363-controls)** you can configure the power button to turn the device off with a short press instead of a long one.
 
+On the X3, a picture near the top of the screen follows the button:
+
+- **Turning off**: hold the button for about one second. A moon fills up while you hold, and then the device sleeps. Let go early to cancel. The moon only appears if **Short click** is set to "Ignore" and no double-click action is set; otherwise half a second is enough.
+- **Turning on**: hold the button until the moon turns into a sun. Let go before that to keep the device asleep. A quick tap does nothing. If **Short click** is set to "Sleep", a click is enough and no picture appears.
+
+X3s with the UC8279 screen do not show these pictures.
+
 To reboot the device (for example after a firmware update or if it's frozen), press and release the Reset button, and then quickly press and hold the Power button for a few seconds.
 
 ### First Launch

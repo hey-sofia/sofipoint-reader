@@ -466,8 +466,15 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   static uint8_t defaultDoublePwrBtn() {
     return (BoardConfig::isX4Pro() || BoardConfig::isEegoA4()) ? PWR_FRONTLIGHT : IGNORE;
   }
+  // X3 (UC8253): holding the power button shows a moon that fills up. Not when a click has its own
+  // action: every click would flash the moon.
+  bool showsPowerHint() const {
+    return BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3 && shortPwrBtn == SHORT_PWRBTN::IGNORE &&
+           doublePwrBtn == IGNORE;
+  }
   uint16_t getPowerButtonDuration() const {
     if (shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP) return 10;
+    if (showsPowerHint()) return PowerButtonInput::HINT_HOLD_MS;
     // EEGO A4: the hold must last 400 ms longer.
     return PowerButtonInput::LONG_PRESS_MS + (BoardConfig::isEegoA4() ? 400 : 0);
   }
