@@ -192,13 +192,4 @@ bool powerHint::restoreSleepScreen(GfxRenderer& renderer) {
   shown = false;
   return true;
 }
-
-bool powerHint::useSleepScreenAsBaseline(GfxRenderer& renderer) {
-  if (!supported()) return false;
-  const PortraitScope portrait(renderer);
-  if (!loadSleepScreen(renderer)) return false;
-  if (shown) addToFrame(renderer);
-  renderer.cleanupGrayscaleWithFrameBuffer();
-  return true;
-}
 #endif
