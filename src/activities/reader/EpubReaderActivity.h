@@ -21,6 +21,7 @@
 #include "ReaderActivity.h"
 #include "ReaderToolbarUi.h"
 #include "components/OptionPopup.h"
+#include "util/ReadingPace.h"
 
 class EpubReaderActivity final : public ReaderActivity {
 #ifdef BOARD_HAS_PSRAM
@@ -184,6 +185,12 @@ class EpubReaderActivity final : public ReaderActivity {
   // Chapter title shown in the status bar, cached per spine item.
   mutable int statusTitleSpine = -1;
   mutable std::string statusTitle;
+  // For the time left and the chapter marks in the status bar. Set in loadBook() when either is on.
+  readingPace::Pace earlierPace;  // before this session
+  std::unique_ptr<uint16_t[]> chapterStarts;
+  size_t chapterStartCount = 0;
+  void loadStatusBarChapters();
+  int minutesLeftInChapter() const;
 
   static constexpr int BUILD_PAGES_PER_CHUNK = 8;
   static constexpr int BACKGROUND_BUILD_PAGES_PER_TICK = 2;
@@ -298,6 +305,7 @@ class EpubReaderActivity final : public ReaderActivity {
   bool drawClippingHighlights(const Page& page, int fontId, int orientedMarginTop, int orientedMarginLeft,
                               int pageIndex = -1) const;
   void renderStatusBar() const;
+  void onSessionLogged() override;
   void applyOrientation(uint8_t orientation);
   void applyInitialOrientation() override;
   // The orientation the current layout was built for. The control center's

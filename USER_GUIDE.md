@@ -291,6 +291,11 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Reader Screen Margin**: Controls the screen margins in Reading Mode between 5 and 40 pixels in 5-pixel increments.
 
+- **Customise Status Bar**: Choose what the status bar shows while reading. Two of the settings are only for EPUBs, and are off by default:
+  
+  - **Time Left in Chapter**: Shows how long the rest of the chapter takes, in place of the page count. The time comes from your own speed in that book. Until you have read about 20 minutes and 3% of it, the page count shows instead, if **Chapter Page Count** is on. The device remembers your speed between sittings only when its clock is set. If a book has no table of contents, or several chapters share one file, the time runs to the end of that file.
+  - **Chapter Marks**: Marks where chapters start on the progress bar. This needs **Progress Bar** set to "Book". A book with too many chapters to tell the marks apart shows none.
+
 - **Reader Paragraph Alignment**: Set the alignment of paragraphs; options are "Justified" (default), "Left", "Center", or "Right".
 
 - **Embedded Style**: Whether to use the EPUB file's embedded HTML and CSS stylisation and formatting; options are "ON" or "OFF".

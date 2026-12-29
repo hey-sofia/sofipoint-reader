@@ -5,6 +5,7 @@
 #include <I18n.h>
 
 #include <cstring>
+#include <iterator>
 #include <memory>
 
 #include "CrossPointSettings.h"
@@ -21,9 +22,11 @@ namespace {
 // System > Clock.
 enum MenuItem {
   ITEM_CHAPTER_PAGE_COUNT = 0,
+  ITEM_TIME_LEFT,
   ITEM_BOOK_PROGRESS_PERCENTAGE,
   ITEM_PROGRESS_BAR,
   ITEM_PROGRESS_BAR_THICKNESS,
+  ITEM_CHAPTER_MARKS,
   ITEM_TITLE,
   ITEM_BATTERY,
   ITEM_XTC_STATUS_BAR,
@@ -38,9 +41,11 @@ static_assert(FULL_MENU_ITEMS == StatusBarSettingsActivity::MAX_STATUS_BAR_ITEMS
 
 const StrId menuNames[FULL_MENU_ITEMS] = {
     StrId::STR_CHAPTER_PAGE_COUNT,
+    StrId::STR_TIME_LEFT_IN_CHAPTER,
     StrId::STR_BOOK_PROGRESS_PERCENTAGE,
     StrId::STR_PROGRESS_BAR,
     StrId::STR_PROGRESS_BAR_THICKNESS,
+    StrId::STR_CHAPTER_MARKS,
     StrId::STR_TITLE,
     StrId::STR_BATTERY,
     StrId::STR_XTC_STATUS_BAR,
@@ -111,6 +116,12 @@ void StatusBarSettingsActivity::handleSelection() {
   switch (nav.selected) {
     case ITEM_CHAPTER_PAGE_COUNT:
       SETTINGS.statusBarChapterPageCount = (SETTINGS.statusBarChapterPageCount + 1) % 2;
+      break;
+    case ITEM_TIME_LEFT:
+      SETTINGS.statusBarTimeLeft = (SETTINGS.statusBarTimeLeft + 1) % 2;
+      break;
+    case ITEM_CHAPTER_MARKS:
+      SETTINGS.statusBarChapterMarks = (SETTINGS.statusBarChapterMarks + 1) % 2;
       break;
     case ITEM_BOOK_PROGRESS_PERCENTAGE:
       SETTINGS.statusBarBookProgressPercentage = (SETTINGS.statusBarBookProgressPercentage + 1) % 2;
@@ -194,6 +205,8 @@ void StatusBarSettingsActivity::buildScreen(UiScreen& screen) {
   }
   GUI.setCheckboxRow(rowItems_[ITEM_CHAPTER_PAGE_COUNT], SETTINGS.statusBarChapterPageCount);
   GUI.setCheckboxRow(rowItems_[ITEM_BOOK_PROGRESS_PERCENTAGE], SETTINGS.statusBarBookProgressPercentage);
+  GUI.setCheckboxRow(rowItems_[ITEM_TIME_LEFT], SETTINGS.statusBarTimeLeft);
+  GUI.setCheckboxRow(rowItems_[ITEM_CHAPTER_MARKS], SETTINGS.statusBarChapterMarks);
   GUI.setCheckboxRow(rowItems_[ITEM_BATTERY], SETTINGS.statusBarBattery);
 
   fui::ListProps props = makeListProps();
@@ -232,7 +245,15 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
   }
 
   // Anchor the preview as a footer directly above the button hints.
-  GUI.drawStatusBar(renderer, 75, 8, 32, title, metrics.buttonHintsHeight, 0, false);
+  static constexpr uint16_t EXAMPLE_CHAPTERS[] = {0, 900, 2100, 3300, 4200, 5600, 6700, 7300, 8400, 9200};
+  const auto sb = SETTINGS.statusBarSpec();
+  StatusBarChapters chapters;
+  if (sb.showTimeLeft) chapters.minutesLeft = 12;
+  if (sb.showChapterMarks) {
+    chapters.starts = EXAMPLE_CHAPTERS;
+    chapters.count = std::size(EXAMPLE_CHAPTERS);
+  }
+  GUI.drawStatusBar(renderer, 75, 8, 32, title, metrics.buttonHintsHeight, 0, false, false, false, chapters);
 
   renderer.drawCenteredText(UI_10_FONT_ID,
                             renderer.getScreenHeight() - UITheme::getInstance().getStatusBarHeight() -

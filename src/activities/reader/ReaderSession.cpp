@@ -5,6 +5,7 @@
 namespace {
 constexpr uint32_t MIN_DWELL_SECONDS = 2;
 constexpr uint32_t MAX_DWELL_SECONDS = 1800;
+constexpr uint32_t MAX_PACE_DWELL_SECONDS = 600;
 }  // namespace
 
 uint16_t ReaderSession::clampProgress(const int progressBp) {
@@ -31,6 +32,15 @@ void ReaderSession::onRenderComplete(const uint32_t monotonicMs, const int64_t s
     }
   }
 
+  if (pendingForward && hasAnchor && progress >= anchorProgress) {
+    const uint32_t pageSeconds = (monotonicMs - pageMs) / 1000;
+    if (pageSeconds >= MIN_DWELL_SECONDS && pageSeconds <= MAX_PACE_DWELL_SECONDS) {
+      turnPace.seconds += pageSeconds;
+      turnPace.progressBp += progress - anchorProgress;
+    }
+  }
+  if (pendingForward || !hasAnchor || progress != anchorProgress) pageMs = monotonicMs;
+
   anchorMs = monotonicMs;
   anchorEpoch = sessionEpoch;
   anchorChip = epochFromChip;
@@ -41,11 +51,13 @@ void ReaderSession::onRenderComplete(const uint32_t monotonicMs, const int64_t s
 
 void ReaderSession::reset() {
   anchorMs = 0;
+  pageMs = 0;
   anchorEpoch = 0;
   startEpoch = 0;
   anchorChip = false;
   startChip = false;
   duration = 0;
+  turnPace = {};
   anchorProgress = 0;
   startProgress = 0;
   endProgress = 0;

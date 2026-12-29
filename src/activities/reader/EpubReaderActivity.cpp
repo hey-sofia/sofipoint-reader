@@ -15,6 +15,7 @@
 #include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <Serialization.h>
 #include <TrustedTime.h>
 #include <WiFi.h>
 #include <esp_system.h>
@@ -68,6 +69,7 @@
 #include "clippings/ClippingsManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "sync/ReadingSessionLog.h"
 #include "sync/SyncEngine.h"
 #include "util/BookmarkUtil.h"
 #include "util/ButtonNavigator.h"
@@ -119,6 +121,26 @@ int clampPercent(int percent) {
     return 100;
   }
   return percent;
+}
+
+// pace.bin in the book's cache folder: active seconds, then basis points read, both uint32_t.
+bool readPace(const std::string& cachePath, readingPace::Pace& pace) {
+  HalFile file;
+  const std::string path = cachePath + "/pace.bin";
+  if (!Storage.exists(path.c_str()) || !Storage.openFileForRead("ERS", path, file)) return false;
+  readingPace::Pace saved;
+  if (!serialization::tryReadPod(file, saved.seconds) || !serialization::tryReadPod(file, saved.progressBp)) {
+    return false;
+  }
+  pace = saved;
+  return true;
+}
+
+void writePace(const std::string& cachePath, const readingPace::Pace& pace) {
+  HalFile file;
+  if (!Storage.openFileForWrite("ERS", cachePath + "/pace.bin", file)) return;
+  serialization::writePod(file, pace.seconds);
+  serialization::writePod(file, pace.progressBp);
 }
 
 constexpr char READ_FOLDER[] = "/read";
@@ -312,6 +334,7 @@ bool EpubReaderActivity::loadBook() {
   });
 
   epub->setupCacheDir();
+  loadStatusBarChapters();
 
   bool progressLoaded = false;
   HalFile f;
@@ -3042,8 +3065,77 @@ void EpubReaderActivity::renderStatusBar() const {
     title = epub ? epub->getTitle() : "";
   }
 
+  StatusBarChapters chapters;
+  if (sb.showTimeLeft) chapters.minutesLeft = minutesLeftInChapter();
+  if (sb.showChapterMarks) {
+    chapters.starts = chapterStarts.get();
+    chapters.count = chapterStartCount;
+  }
   GUI.drawStatusBar(renderer, bookProgress, currentPage, pageCount, title, 0, textYOffset, true, currentPageBookmarked,
-                    section ? section->isBuilding() : false);
+                    section ? section->isBuilding() : false, chapters);
+}
+
+void EpubReaderActivity::loadStatusBarChapters() {
+  const auto sb = SETTINGS.statusBarSpec();
+  if (!sb.showTimeLeft && !sb.showChapterMarks) return;
+  [[maybe_unused]] const unsigned long started = millis();
+
+  // Two bytes per chapter for as long as the book is open, so a page turn reads nothing from the card.
+  const size_t max = std::min(epub->getSpineItemsCount(), epub->getTocItemsCount());
+  if (max > 0) {
+    chapterStarts = makeUniqueNoThrow<uint16_t[]>(max);
+    if (chapterStarts) {
+      chapterStartCount = epub->readChapterStarts(chapterStarts.get(), max);
+    } else {
+      LOG_ERR("ERS", "OOM: chapter starts");
+    }
+  }
+
+  if (sb.showTimeLeft && !readPace(epub->getCachePath(), earlierPace)) {
+    // The first time in this book: use the sessions already logged.
+    constexpr size_t MAX_SESSIONS = 256;  // 6 KB, freed before the page is laid out
+    const auto sessions = makeUniqueNoThrow<readingFacts::Session[]>(MAX_SESSIONS);
+    if (sessions) {
+      const std::string document = sessionDocumentId();
+      const size_t count = readingSessionLog::readRecent(sessions.get(), MAX_SESSIONS).count;
+      // Nothing to go on may be a failed read: try again next time instead of saving that.
+      if (count > 0 && !document.empty()) {
+        earlierPace = readingFacts::bookPace(sessions.get(), count, readingSessionLog::bookKey(document.c_str()));
+        writePace(epub->getCachePath(), earlierPace);
+      }
+    } else {
+      LOG_ERR("ERS", "OOM: reading sessions");
+    }
+  }
+  LOG_DBG("ERS", "Status bar chapters: %u starts, %lu s for %lu bp, %lu ms", static_cast<unsigned>(chapterStartCount),
+          static_cast<unsigned long>(earlierPace.seconds), static_cast<unsigned long>(earlierPace.progressBp),
+          millis() - started);
+}
+
+void EpubReaderActivity::onSessionLogged() {
+  readingPace::Pace saved;
+  // Without the file, the log gives the speed when the time left is next shown.
+  if (!epub || !readPace(epub->getCachePath(), saved)) return;
+  saved.add(readerSession.pace());
+  saved.fade();
+  writePace(epub->getCachePath(), saved);
+  earlierPace = saved;  // the reader can stay open after a sync that failed
+}
+
+int EpubReaderActivity::minutesLeftInChapter() const {
+  readingPace::Pace pace = earlierPace;
+  pace.add(readerSession.pace());
+  if (!epub || !section || !pace.known()) return -1;
+  const size_t bookSize = epub->getBookSize();
+  const int pages = section->estimatedTotalPages();
+  if (bookSize == 0 || pages <= 0) return -1;
+  const size_t before = currentSpineIndex > 0 ? epub->getCumulativeSpineItemSize(currentSpineIndex - 1) : 0;
+  // Rounded down like the chapter starts.
+  const auto fileStartBp = static_cast<uint16_t>(static_cast<uint64_t>(before) * 10000 / bookSize);
+  const float end = readingPace::chapterEnd(chapterStarts.get(), chapterStartCount, fileStartBp,
+                                            epub->calculateProgress(currentSpineIndex, 1.0f));
+  const float read = std::clamp(static_cast<float>(section->currentPage) / static_cast<float>(pages), 0.0f, 1.0f);
+  return readingPace::minutesLeft(pace, end - epub->calculateProgress(currentSpineIndex, read));
 }
 
 // ---------------------------------------------------------------------------

@@ -27,6 +27,9 @@ int64_t clockNow(bool* fromChip = nullptr);
 bool append(const std::string& document, const std::string& bookPath, const std::string& title, int64_t startTime,
             bool startFromChip, uint32_t seconds, uint16_t startProgressBp, uint16_t endProgressBp);
 
+// How readRecent() names a book in Session::book.
+uint32_t bookKey(const char* document);
+
 struct Recent {
   size_t count = 0;
   bool complete = false;  // nothing older was left out

@@ -117,6 +117,10 @@ class BookMetadataCache {
   uint32_t getCumulativeSize(int index) const;
   // First spine index whose cumulative size reaches `size` (-1 past the end or not loaded). Reads at most one window.
   int getSpineIndexForSize(uint32_t size) const;
+  // Fills `out` with where each chapter starts, in basis points of the book, ascending. A chapter runs over every
+  // spine item with the same TOC entry. Reads all spine entries; 0 on failure or without a TOC.
+  // Chapters that share a spine item count as one, as in the reader's status bar title.
+  size_t readChapterStarts(uint16_t* out, size_t max) const;
   int getSpineCount() const { return spineCount; }
   int getTocCount() const { return tocCount; }
   bool isLoaded() const { return loaded; }

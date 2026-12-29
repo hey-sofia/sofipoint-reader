@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "ReadingPace.h"
+
 // Facts about recent reading for the sleep screen, worked out from the reading session log.
 namespace readingFacts {
 
@@ -45,5 +47,8 @@ struct Summary {
 // Sessions in log order. Those dated after `now` came from a wrong clock and are ignored. Without
 // the complete history, facts that look back past the oldest session are left out.
 Summary summarize(const Session* sessions, size_t count, int64_t now, bool complete = true);
+
+// Speed in one book from its logged sessions; none without at least two. Reorders `sessions`.
+readingPace::Pace bookPace(Session* sessions, size_t count, uint32_t book);
 
 }  // namespace readingFacts

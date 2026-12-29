@@ -71,6 +71,32 @@ TEST(ReaderSession, KeepsFirstEpochAndProgressAcrossContributions) {
   EXPECT_EQ(session.durationSeconds(), 10u);
 }
 
+TEST(ReaderSession, PaceLeavesOutJumpsAndPagesLeftOpen) {
+  ReaderSession session;
+  anchor(session, 0, 100, 1000);
+  turnAndRender(session, true, true, 30000, 130, 1010);
+  anchor(session, 40000, 140, 5000);  // a jump, then reading on
+  turnAndRender(session, true, true, 70000, 170, 5010);
+  turnAndRender(session, true, true, 971000, 1071, 5020);  // 15 minutes on one page
+
+  EXPECT_EQ(session.durationSeconds(), 961u);
+  EXPECT_EQ(session.pace().seconds, 60u);
+  EXPECT_EQ(session.pace().progressBp, 20u);
+  session.reset();
+  EXPECT_EQ(session.pace().seconds, 0u);
+}
+
+TEST(ReaderSession, PaceKeepsTheTimeBeforeARedraw) {
+  ReaderSession session;
+  anchor(session, 0, 0, 1000);  // no clock either
+  anchor(session, 40000, 0, 1000);
+  turnAndRender(session, true, true, 45000, 0, 1010);
+  turnAndRender(session, true, true, 55000, 0, 1020);
+
+  EXPECT_EQ(session.pace().seconds, 55u);
+  EXPECT_EQ(session.pace().progressBp, 20u);
+}
+
 TEST(ReaderSession, KeepsTheClockSourceOfTheStart) {
   ReaderSession session;
   anchor(session, 1000, 1000, 3000, true);

@@ -89,6 +89,10 @@ class ReaderActivity : public Activity {
   void disableFastInitialRefresh();
   void notePageTurn(bool forward, bool succeeded);
   void flushReaderSession();
+  // The id the reading session log files this book under.
+  std::string sessionDocumentId() const;
+  // readerSession was added to the reading session log and is about to be reset.
+  virtual void onSessionLogged() {}
 
  public:
   ~ReaderActivity() override = default;

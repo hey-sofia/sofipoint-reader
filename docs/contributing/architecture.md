@@ -147,6 +147,7 @@ Typical persisted areas on SD:
     book.bin
     css_rules.cache
     progress.bin
+    pace.bin
     cover.bmp
     sections/*.bin
     img_* cache files

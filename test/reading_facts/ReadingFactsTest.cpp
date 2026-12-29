@@ -120,6 +120,27 @@ TEST(ReadingFacts, TimeLeftUsesOnlyThisBookAndSkipsJumps) {
   EXPECT_EQ(run({at(0, 20, 60)}).speedBp, 0);
 }
 
+TEST(ReadingFacts, BookPaceLeavesOutOtherBooksAndSessionsWithJumps) {
+  const auto session = [](const uint32_t book, const uint32_t seconds, const uint16_t from, const uint16_t to) {
+    readingFacts::Session s;
+    s.book = book;
+    s.seconds = seconds;
+    s.fromBp = from;
+    s.toBp = to;
+    return s;
+  };
+  readingFacts::Session sessions[] = {session(1, 600, 0, 100), session(2, 600, 0, 900),
+                                      session(1, 3600, 100, 5600),  // read 5%, jumped 50%
+                                      session(1, 1200, 700, 900), session(1, 600, 900, 1000)};
+  const auto pace = readingFacts::bookPace(sessions, 5, 1);
+  EXPECT_EQ(pace.seconds, 2400u);
+  EXPECT_EQ(pace.progressBp, 400u);
+  EXPECT_FALSE(readingFacts::bookPace(sessions, 5, 3).known());
+
+  readingFacts::Session single[] = {session(1, 3600, 0, 5500)};
+  EXPECT_FALSE(readingFacts::bookPace(single, 1, 1).known());
+}
+
 TEST(ReadingFacts, BetterWeekNeedsAnEarlierWeek) {
   EXPECT_FALSE(has(run({at(1, 20, 60)}), Fact::BetterWeek));
   EXPECT_TRUE(has(run({at(8, 20, 30), at(1, 20, 60)}), Fact::BetterWeek));

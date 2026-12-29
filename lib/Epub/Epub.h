@@ -104,6 +104,8 @@ class Epub {
   // First spine index whose cumulative size reaches `bytes`, or -1 past the end.
   int getSpineIndexForSize(size_t bytes) const;
   int getSpineIndexForTextReference() const;
+  // See BookMetadataCache::readChapterStarts().
+  size_t readChapterStarts(uint16_t* out, size_t max) const;
 
   size_t getBookSize() const;
   float calculateProgress(int currentSpineIndex, float currentSpineRead) const;

@@ -577,6 +577,36 @@ bool BookMetadataCache::fillWindow(const int first) const {
   return ok;
 }
 
+size_t BookMetadataCache::readChapterStarts(uint16_t* const out, const size_t max) const {
+  if (!loaded || bookSize == 0) return 0;
+  // Own handle: getSpineEntry() moves bookFile.
+  HalFile file;
+  uint32_t pos = 0;
+  if (!Storage.openFileForRead("BMC", cachePath + bookBinFile, file) || !file.seek(lutOffset) ||
+      !serialization::tryReadPod(file, pos) || !file.seek(pos)) {
+    return 0;
+  }
+  size_t count = 0;
+  uint32_t before = 0;
+  int16_t lastTocIndex = -1;
+  for (int i = 0; i < spineCount && count < max; i++) {
+    uint32_t hrefLen = 0;
+    uint32_t through = 0;
+    int16_t tocIndex = -1;
+    if (!serialization::tryReadPod(file, hrefLen) || !file.seekCur(hrefLen) ||
+        !serialization::tryReadPod(file, through) || !serialization::tryReadPod(file, tocIndex)) {
+      return 0;
+    }
+    if (tocIndex != lastTocIndex) {
+      const auto start = static_cast<uint16_t>(static_cast<uint64_t>(before) * 10000 / bookSize);
+      if (count == 0 || out[count - 1] != start) out[count++] = start;
+    }
+    lastTocIndex = tocIndex;
+    before = through;
+  }
+  return count;
+}
+
 int BookMetadataCache::getSpineIndexForSize(const uint32_t size) const {
   if (!loaded || spineCount == 0 || size > bookSize) return -1;
   // windowStarts[w] is the total through item w * SIZE_WINDOW - 1, so the answer lies in the window
