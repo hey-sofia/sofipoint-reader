@@ -71,6 +71,18 @@ class ActivityManager {
   // This variable must only be set by the main loop, to avoid race conditions
   std::atomic<bool> requestedUpdate{false};
 
+#if FREEINK_DEVICE_X3
+  // Drawn by the render task, so that the main loop still times the button during the refresh.
+  enum class SleepHint : uint8_t { None, Show, Hide };
+  std::atomic<SleepHint> requestedSleepHint{SleepHint::None};
+  std::atomic<uint32_t> sleepHintRequests{0};
+  std::atomic<uint32_t> sleepHintStartMs{0};  // 0 until the first moon is drawn
+  std::atomic<bool> sleepHintsEnded{false};
+  uint32_t sleepHintVisit = 0;  // the screen it was drawn over
+  bool animateSleepHint();      // false if the screen has to be painted first
+  void hideSleepHint();
+#endif
+
   // Counts screen changes, so the Bluetooth page turner can tell one visit of a book from the next.
   // Written by the main loop under RenderLock; the render task captures it under that lock.
   uint32_t screenVisit = 0;
@@ -130,6 +142,14 @@ class ActivityManager {
   bool skipLoopDelay() const;
   ScreenshotInfo getScreenshotInfo() const;
   void prepareForSleep();
+#if FREEINK_DEVICE_X3
+  // Fills up a moon over the current screen while the power button is held, or takes it away again.
+  // False if it cannot be shown now.
+  bool showSleepHint(bool show);
+  // Whether its first moon was drawn since it was last asked for.
+  bool sleepHintStarted() const { return sleepHintStartMs != 0; }
+  bool sleepHintFull() const;
+#endif
 
   // If immediate is true, the update will be triggered immediately.
   // Otherwise, it will be deferred until the end of the current loop iteration.

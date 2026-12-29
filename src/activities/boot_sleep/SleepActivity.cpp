@@ -26,6 +26,7 @@
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
+#include "PowerHint.h"
 #include "TalkingDog.h"
 #include "activities/reader/ReaderUtils.h"
 #include "components/UITheme.h"
@@ -736,6 +737,7 @@ void releaseSdFontCachesForDecode(const GfxRenderer& renderer) {
 
 void SleepActivity::onEnter() {
   Activity::onEnter();
+  powerHint::forgetSleepScreen();
 
   const bool renderQuickResume =
       SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
@@ -757,6 +759,9 @@ void SleepActivity::onEnter() {
   // night-mode reader render.
   display.setInverted(false);
 
+  // The full moon of a held power button already says it.
+  const bool showPopup = !powerHint::onScreen();
+
   const uint8_t sleepScreen = SETTINGS.sleepScreen;
   if (sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::TRANSPARENT_CUSTOM ||
       sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT) {
@@ -767,7 +772,7 @@ void SleepActivity::onEnter() {
     if (APP_STATE.lastSleepFromReader) {
       ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
     }
-    drawSleepPopupPreservingFrame(renderer);
+    if (showPopup) drawSleepPopupPreservingFrame(renderer);
     if (APP_STATE.lastSleepFromReader) {
       renderer.setOrientation(GfxRenderer::Orientation::Portrait);
     }
@@ -783,11 +788,11 @@ void SleepActivity::onEnter() {
   }
 
   // Show popup with reader orientation only when going to sleep from reader
-  if (APP_STATE.lastSleepFromReader) {
+  if (showPopup && APP_STATE.lastSleepFromReader) {
     ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
     GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
     renderer.setOrientation(GfxRenderer::Orientation::Portrait);
-  } else {
+  } else if (showPopup) {
     GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
   }
   // Under the popup, before the sleep screen replaces it (see above). Quick
@@ -916,6 +921,7 @@ void SleepActivity::renderDefaultSleepScreen() const {
   }
 
   renderer.displayBuffer(kSleepClean);
+  powerHint::saveSleepScreen(renderer);
 }
 
 void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool preserveBackground) const {
@@ -1231,6 +1237,7 @@ void SleepActivity::renderLastScreenSleepScreen() const {
   } else {
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   }
+  powerHint::saveSleepScreen(renderer);
 }
 
 void SleepActivity::clearBeforeSleepImage() const {
@@ -1283,9 +1290,11 @@ void SleepActivity::renderChattyDogSleepScreen() const {
   renderer.clearScreen();
   talkingDog::draw(renderer, story);
   renderer.displayBuffer(kSleepClean);
+  powerHint::saveSleepScreen(renderer);
 }
 
 void SleepActivity::renderBlankSleepScreen() const {
   renderer.clearScreen();
   renderer.displayBuffer(kSleepClean);
+  powerHint::saveSleepScreen(renderer);
 }

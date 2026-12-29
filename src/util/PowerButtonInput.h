@@ -5,6 +5,8 @@
 class PowerButtonInput {
  public:
   static constexpr uint16_t LONG_PRESS_MS = 400;
+  // X3: long enough for the moon (PowerHint) to be seen, and to let go again.
+  static constexpr uint16_t HINT_HOLD_MS = 1000;
 
   void begin(bool suppressHold, bool held) {
     state = !held ? State::Normal : suppressHold ? State::Suppressed : State::LongOnly;

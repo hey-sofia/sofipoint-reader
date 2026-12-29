@@ -7,10 +7,13 @@
 #include <XteinkDetect.h>
 #include <esp_sleep.h>
 #if FREEINK_DEVICE_X3
+#include <esp_log.h>
 #include <soc/usb_serial_jtag_struct.h>
 #endif
 
 #include <atomic>
+
+#include "WakeHold.h"
 
 #if FREEINK_DEVICE_LILYGO
 #include <BoardT5S3.h>
@@ -414,6 +417,36 @@ bool HalGPIO::isXteinkDevice() const {
          BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4;
 }
 
+#if FREEINK_DEVICE_X3
+namespace {
+bool powerHeldAtSetup = false;
+uint32_t setupStartMs = 0;  // since the wake
+uint32_t setupMillis = 0;   // the same moment in millis()
+uint32_t lastHeldMs = 0;    // since the wake
+
+uint32_t msSinceWake() { return setupStartMs + (millis() - setupMillis); }
+}  // namespace
+
+bool HalGPIO::samplePowerButtonAtSetup() {
+  // X3 and X4 share this pin, so the board does not have to be detected yet.
+  pinMode(BoardConfig::XTEINK_X3.input.power, INPUT_PULLUP);
+  delayMicroseconds(50);  // for the pull-up
+  powerHeldAtSetup = digitalRead(BoardConfig::XTEINK_X3.input.power) == LOW;
+  // Includes the bootloader, unlike millis(). Read it only once: it counts CPU cycles, which stop
+  // whenever the CPU idles, such as in delay().
+  setupStartMs = esp_log_early_timestamp();
+  setupMillis = millis();
+  if (powerHeldAtSetup) lastHeldMs = setupStartMs;
+  return powerHeldAtSetup;
+}
+
+bool HalGPIO::sampleWakeHold() {
+  const bool held = inputMgr.isPowerButtonPhysicallyPressed();
+  if (held) lastHeldMs = msSinceWake();
+  return held;
+}
+#endif
+
 bool HalGPIO::verifyPowerButtonWakeup(const unsigned long minimumHoldMs) {
   // M5Paper v1.1: the classic ESP32's reset-to-setup() latency exceeds a normal
   // wheel click, so a click wake is always released before this samples and
@@ -423,6 +456,32 @@ bool HalGPIO::verifyPowerButtonWakeup(const unsigned long minimumHoldMs) {
       BoardConfig::isMetalioEInk4Plus() || BoardConfig::ACTIVE.input.power < 0) {
     return true;
   }
+
+#if FREEINK_DEVICE_X3
+  if (deviceIsX3()) {
+    // Bring the debounced state of all buttons up to date: recovery mode reads Up after this.
+    constexpr unsigned long STABILITY_MS = 10;
+    const unsigned long start = millis();
+    do {
+      delay(1);
+      inputMgr.update();
+    } while (millis() - start < STABILITY_MS || inputMgr.isDebouncePending());
+    // Safety net: a button that is still down after this long always wakes the device. Counted in
+    // steps, so that neither the early sample nor the clock can keep it asleep.
+    constexpr int STEP_MS = 5;
+    constexpr int ALWAYS_WAKE_STEPS = 2000 / STEP_MS;
+    for (int step = 0; step < ALWAYS_WAKE_STEPS; ++step) {
+      const bool held = sampleWakeHold();
+      if (checkWakeHold(powerHeldAtSetup, held, lastHeldMs, minimumHoldMs) == WakeHold::Accepted) {
+        return true;
+      }
+      if (!held) return false;
+      delay(STEP_MS);
+    }
+    powerHeldAtSetup = true;  // for a later, longer check
+    return true;
+  }
+#endif
 
   constexpr unsigned long POWER_WAKE_STABILITY_MS = 10;
   const bool heldAtFirstSample = inputMgr.isPowerButtonPhysicallyPressed();
