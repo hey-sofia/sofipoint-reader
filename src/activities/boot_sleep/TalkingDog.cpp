@@ -183,8 +183,8 @@ class Canvas {
 
   void polygon(const Point* points, const int count, const bool black) const {
     constexpr int MAX_POINTS = 24;
-    int xs[MAX_POINTS];
-    int ys[MAX_POINTS];
+    int xs[MAX_POINTS] = {};
+    int ys[MAX_POINTS] = {};
     if (count > MAX_POINTS) return;
     for (int i = 0; i < count; ++i) {
       xs[i] = left + static_cast<int>(std::lround(points[i].x));
@@ -221,8 +221,8 @@ class Canvas {
       if (even.size() == 2) lines = std::move(even);
     }
     int y = middleY - LINE * (static_cast<int>(lines.size()) - 1) / 2;
-    for (const std::string& line : lines) {
-      centered(TEXT_FONT, CENTER, y, line.c_str());
+    for (const std::string& row : lines) {
+      centered(TEXT_FONT, CENTER, y, row.c_str());
       y += LINE;
     }
   }
@@ -303,8 +303,8 @@ void drawBroadcast(const Canvas& canvas, const Story& story) {
   canvas.text(LABEL_FONT, pillLeft + 32, PILL_Y, sign, 1, false);
   if (onAir) {
     for (const int side : {-1, 1}) {
-      for (const auto& [distance, reach] : {Point{19, 10}, Point{33, 16}}) {
-        const float x = CENTER + side * (pillWidth / 2.0f + distance);
+      for (const auto& [gap, reach] : {Point{19, 10}, Point{33, 16}}) {
+        const float x = CENTER + side * (pillWidth / 2.0f + gap);
         Point last{x, PILL_Y - reach};
         for (int i = 1; i <= 8; ++i) {
           const float t = i / 4.0f - 1;
