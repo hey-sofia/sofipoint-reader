@@ -54,11 +54,16 @@ void EpubReaderChapterSelectionActivity::refreshTocWindow(const int start) {
   if (clamped > total - TOC_WINDOW) clamped = total - TOC_WINDOW;
   if (clamped < 0) clamped = 0;
   if (clamped == windowStart) return;
+  // Wrapped titles move the viewport a few rows per layout pass: keep a window that still
+  // covers the page (plus its partial last row) rather than reading the card again.
+  if (windowStart >= 0 && start >= windowStart && start + nav.visibleRows < windowStart + windowCount) return;
 
   windowCount = total - clamped < TOC_WINDOW ? total - clamped : TOC_WINDOW;
   for (int i = 0; i < windowCount; i++) {
     const auto tocItem = epub->getTocItem(clamped + i);
-    std::string indent(tocItem.level > 0 ? (tocItem.level - 1) * 2 : 0, ' ');
+    // No-break spaces: wrapping drops ordinary spaces at the start of a line.
+    std::string indent;
+    for (int level = 1; level < tocItem.level; level++) indent += "\xC2\xA0\xC2\xA0";
     windowLabels[i] = indent + tocItem.title;
     fui::ListItem item;
     item.label = windowLabels[i].c_str();
@@ -135,6 +140,9 @@ void EpubReaderChapterSelectionActivity::buildScreen(UiScreen& screen) {
   fui::ListProps props = makeListProps();
   props.count = static_cast<uint16_t>(listCount());
   props.action = ACTION_ROW;
+  // Long titles wrap instead of being cut off.
+  props.labelText = screen.theme().bodyText;
+  props.labelText.maxLines = 4;
   syncListViewport(screen, props);
   // Materialize the row window for the final viewport (syncListViewport just
   // applied follow/clamping to nav.top) and hand list() the window with its
@@ -142,6 +150,7 @@ void EpubReaderChapterSelectionActivity::buildScreen(UiScreen& screen) {
   refreshTocWindow(nav.top);
   props.items = windowItems;
   props.itemsWindowFirst = static_cast<uint16_t>(windowStart);
+  props.itemsWindowCount = static_cast<uint16_t>(windowCount);
   screen.list(props);
 }
 

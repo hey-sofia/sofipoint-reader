@@ -71,10 +71,19 @@ const char* tabLabelFor(const int tab) {
   return tr(STR_LIBRARY_TAB_RECENT);
 }
 
+// The view the last book was opened from. Kept in RAM only: after sleep the Library opens on
+// Recent, where that book is normally at the top.
+struct LastView {
+  uint8_t tab = RECENT_TAB;
+  uint8_t descendingTabs = 1u << RECENT_TAB;
+  uint16_t row = 0;  // position in the sort order
+};
+LastView lastView;
+
 }  // namespace
 
-LibraryListActivity::LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-    : UiTabListActivity("Library", renderer, mappedInput, true) {
+LibraryListActivity::LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const bool restoreView)
+    : UiTabListActivity("Library", renderer, mappedInput, true), restoreView(restoreView) {
   // Three short tab labels: a full-slot pill would stretch across a third of
   // the screen, so cap it at the label plus padding (slots stay put).
   tabPillMaxPad = 16;
@@ -112,6 +121,7 @@ void LibraryListActivity::onEnter() {
     LOG_ERR("LIB", "index was built without duplicate detection");
   }
   resolvePinned();
+  if (restoreView) restoreLastView();
 
   // Entered while Confirm was still held (typical when launched from the home
   // menu): ignore its release, or we would open whatever sits at row 0.
@@ -245,8 +255,23 @@ void LibraryListActivity::openSelectedBook() {
 // hold a file open at a time, and the reader is about to open files of its own.
 void LibraryListActivity::openBookByPath(const std::string& path) {
   app.clearTapFlash();
+  const int entry = selectedEntry();
+  lastView.tab = static_cast<uint8_t>(activeTab());
+  lastView.descendingTabs = descendingTabs;
+  lastView.row = static_cast<uint16_t>(entry < pinnedCount() ? 0 : std::max(0, rowFor(entry)));
   index.close();
   onSelectBook(path);
+}
+
+void LibraryListActivity::restoreLastView() {
+  descendingTabs = lastView.descendingTabs;
+  selectTab(lastView.tab, false);
+  const int count = listCount();
+  if (count <= 0) return;
+  // The book just read is the newest pin: first when descending, last when ascending.
+  const int newestPin = isDescending(sortOrder) ? 0 : pinnedCount() - 1;
+  const int entry = pinnedCount() > 0 ? newestPin : std::min<int>(lastView.row, count - 1);
+  activeNav().selected = entry + 1;
 }
 
 void LibraryListActivity::activateIndex(const int index) {

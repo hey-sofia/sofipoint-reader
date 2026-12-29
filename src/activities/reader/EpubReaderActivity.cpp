@@ -1035,7 +1035,7 @@ void EpubReaderActivity::loop() {
         startClipSelection();
         return;
       case CrossPointSettings::LP_MENU_FOOTNOTES:
-        if (footnoteDepth > 0) {
+        if (canReturnFromLink()) {
           restoreSavedPosition();
         } else {
           openFootnoteSelect(false);
@@ -1118,7 +1118,7 @@ void EpubReaderActivity::loop() {
       (mappedInput.homeButtonAction() == HomeButtonAction::Footnotes ||
        (SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::FOOTNOTES && mappedInput.wasPowerSingleClick() &&
         !mappedInput.wasReleased(MappedInputManager::Button::Down)))) {
-    if (footnoteDepth > 0) {
+    if (canReturnFromLink()) {
       restoreSavedPosition();
     } else {
       openFootnoteSelect(false);
@@ -1257,6 +1257,7 @@ void EpubReaderActivity::jumpToPercent(int percent) {
 
   {
     RenderLock lock;
+    pushSavedPosition(/*fromLink=*/false);
     clearDeferredReposition();
     clearPendingJumps();
     bookFinished = false;  // an explicit jump resumes reading, even inside the last chapter
@@ -1278,8 +1279,10 @@ void EpubReaderActivity::applyProgressChange(const ProgressChangeResult& sync) {
                           ? section->getPageForVisibleTextOffset(sync.visibleTextOffset)
                           : std::nullopt;
     if (page) {
+      if (section->currentPage != static_cast<int>(*page)) pushSavedPosition(/*fromLink=*/false);
       section->currentPage = *page;
     } else {
+      pushSavedPosition(/*fromLink=*/false);
       currentSpineIndex = sync.spineIndex;
       pendingOffsetJump = sync.visibleTextOffset;
       nextPageNumber = std::max(0, sync.page);
@@ -1308,6 +1311,8 @@ void EpubReaderActivity::applyProgressChange(const ProgressChangeResult& sync) {
   clearDeferredReposition();
   clearPendingJumps();
 
+  const int fromPage = section ? section->currentPage : nextPageNumber;
+  if (currentSpineIndex != targetSpineIndex || fromPage != targetPage) pushSavedPosition(/*fromLink=*/false);
   if (currentSpineIndex != targetSpineIndex) {
     currentSpineIndex = targetSpineIndex;
     nextPageNumber = targetPage;
@@ -1430,6 +1435,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
             }
             const auto& chapterResult = std::get<ChapterResult>(result.data);
             RenderLock lock;
+            pushSavedPosition(/*fromLink=*/false);
             clearDeferredReposition();
             clearPendingJumps();
             currentSpineIndex = chapterResult.spineIndex;
@@ -1496,6 +1502,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
           clearDeferredReposition();
           clearPendingJumps();
           automaticPageTurnActive = false;
+          footnoteDepth = 0;  // returning to an older page would undo the finish
           currentSpineIndex = epub->getSpineItemsCount();
           // Frees a chapter build still in progress.
           section.reset();
@@ -1722,6 +1729,7 @@ bool EpubReaderActivity::pageTurnLocked(bool isForwardTurn) {
   if (!section) return false;
   // A "Bluetooth failed" note has been read: the page this turn paints shows the title again.
   bleturner::acknowledgeLinkNote();
+  noteTurnAfterJump();
   clearDeferredReposition();
   if (isForwardTurn) {
     if (section->currentPage < section->pageCount - 1 || section->isBuilding()) {
@@ -3522,6 +3530,7 @@ void EpubReaderActivity::handleOverlayInput() {
       const auto item = epub->getTocItem(panelIndex);
       if (item.spineIndex != -1) {
         RenderLock lock;
+        pushSavedPosition(/*fromLink=*/false);
         clearDeferredReposition();
         clearPendingJumps();
         currentSpineIndex = item.spineIndex;
@@ -3824,22 +3833,9 @@ void EpubReaderActivity::navigateToHref(const std::string& hrefStr, const bool s
     return;
   }
 
-  if (savePosition) {
-    // Full: drop the oldest entry so Back always returns from the newest jump.
-    if (footnoteDepth == MAX_FOOTNOTE_DEPTH) {
-      std::copy(savedPositions + 1, savedPositions + MAX_FOOTNOTE_DEPTH, savedPositions);
-      footnoteDepth--;
-    }
-    // A child screen (menu, footnote list) may have released the section;
-    // nextPageNumber then holds the page it was on.
-    const int page = section ? section->currentPage : nextPageNumber;
-    savedPositions[footnoteDepth] = {currentSpineIndex, page};
-    footnoteDepth++;
-    LOG_DBG("ERS", "Saved position [%d]: spine %d, page %d", footnoteDepth, currentSpineIndex, page);
-  }
-
   {
     RenderLock lock;
+    if (savePosition) pushSavedPosition(/*fromLink=*/true);
     clearDeferredReposition();
     clearPendingJumps();
     pendingAnchor = std::move(anchor);
@@ -3851,15 +3847,39 @@ void EpubReaderActivity::navigateToHref(const std::string& hrefStr, const bool s
   LOG_DBG("ERS", "Navigated to spine %d for href: %s", targetSpineIndex, hrefStr.c_str());
 }
 
+void EpubReaderActivity::pushSavedPosition(const bool fromLink) {
+  // The finished screen sits past the last chapter: there is no page to return to.
+  if (currentSpineIndex >= epub->getSpineItemsCount()) return;
+  // Full: drop the oldest entry so Back always returns from the newest jump.
+  if (footnoteDepth == MAX_FOOTNOTE_DEPTH) {
+    std::copy(savedPositions + 1, savedPositions + MAX_FOOTNOTE_DEPTH, savedPositions);
+    footnoteDepth--;
+  }
+  // A child screen (menu, footnote list) may have released the section;
+  // nextPageNumber then holds the page it was on.
+  const int page = section ? section->currentPage : nextPageNumber;
+  savedPositions[footnoteDepth] = {currentSpineIndex, page, fromLink};
+  footnoteDepth++;
+  turnsSinceJump = 0;
+  LOG_DBG("ERS", "Saved position [%d]: spine %d, page %d", footnoteDepth, currentSpineIndex, page);
+}
+
+void EpubReaderActivity::noteTurnAfterJump() {
+  if (footnoteDepth == 0 || canReturnFromLink() || ++turnsSinceJump < TURNS_TO_SETTLE) return;
+  while (footnoteDepth > 0 && !canReturnFromLink()) footnoteDepth--;
+  turnsSinceJump = 0;
+}
+
 void EpubReaderActivity::saveLinkStack() const {
-  // [depth] then depth x (spine u16 LE, page u16 LE)
+  // [depth] then depth x (spine u16 LE with JUMP_FLAG, page u16 LE)
   uint8_t data[1 + MAX_FOOTNOTE_DEPTH * 4];
   size_t size = 0;
   data[size++] = static_cast<uint8_t>(footnoteDepth);
   for (int i = 0; i < footnoteDepth; i++) {
     const SavedPosition& pos = savedPositions[i];
-    data[size++] = pos.spineIndex & 0xFF;
-    data[size++] = (pos.spineIndex >> 8) & 0xFF;
+    const uint16_t spine = static_cast<uint16_t>(pos.spineIndex) | (pos.fromLink ? 0 : JUMP_FLAG);
+    data[size++] = spine & 0xFF;
+    data[size++] = spine >> 8;
     data[size++] = pos.pageNumber & 0xFF;
     data[size++] = (pos.pageNumber >> 8) & 0xFF;
   }
@@ -3882,7 +3902,8 @@ void EpubReaderActivity::loadLinkStack() {
         bool valid = true;
         for (int i = 0; i < depth; i++) {
           const uint8_t* p = data + 1 + i * 4;
-          savedPositions[i] = {p[0] | (p[1] << 8), p[2] | (p[3] << 8)};
+          const uint16_t spine = static_cast<uint16_t>(p[0] | (p[1] << 8));
+          savedPositions[i] = {spine & ~JUMP_FLAG, p[2] | (p[3] << 8), (spine & JUMP_FLAG) == 0};
           valid = valid && savedPositions[i].spineIndex < spineCount;
         }
         if (valid) {
@@ -3900,12 +3921,15 @@ void EpubReaderActivity::loadLinkStack() {
 void EpubReaderActivity::restoreSavedPosition() {
   if (footnoteDepth <= 0) return;
   footnoteDepth--;
+  turnsSinceJump = 0;
   const auto& pos = savedPositions[footnoteDepth];
   LOG_DBG("ERS", "Restoring position [%d]: spine %d, page %d", footnoteDepth, pos.spineIndex, pos.pageNumber);
 
   {
     RenderLock lock;
     clearDeferredReposition();
+    clearPendingJumps();
+    bookFinished = false;  // going back resumes reading
     currentSpineIndex = pos.spineIndex;
     nextPageNumber = pos.pageNumber;
     section.reset();

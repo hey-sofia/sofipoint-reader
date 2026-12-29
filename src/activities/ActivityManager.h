@@ -106,10 +106,13 @@ class ActivityManager {
   // openSection jumps straight into one group (End = the section list).
   void goToSettings(SettingsSection openSection = SettingsSection::End);
   void goToFileBrowser(std::string path = {});
-  bool goToLibrary();
+  // restoreView returns to the tab and book last opened from the Library.
+  bool goToLibrary(bool restoreView = false);
   void goToBrowser();
   void goToPlugins();
   bool goToReader(std::string path, bool allowFastInitialRefresh = false);
+  // Leaves a book for the screen it was opened from.
+  void goToBookOrigin();
   bool goToSleep(bool fromTimeout = false);
   void goToBoot();
   void goToFullScreenMessage(std::string message, EpdFontFamily::Style style = EpdFontFamily::REGULAR);

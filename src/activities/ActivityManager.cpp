@@ -14,6 +14,7 @@
 
 #include "Activity.h"
 #include "CrossPointSettings.h"
+#include "CrossPointState.h"
 #include "HapticFeedback.h"
 #include "OpdsServerStore.h"
 #include "SdCardFontSystem.h"
@@ -30,6 +31,7 @@
 #include "network/CrossPointWebServerActivity.h"
 #include "network/UsbDriveActivity.h"
 #include "plugins/PluginCatalogActivity.h"
+#include "reader/BookExit.h"
 #include "reader/ReaderActivity.h"
 #include "reader/RemoteTurnGate.h"
 #include "settings/OpdsServerListActivity.h"
@@ -438,8 +440,8 @@ void ActivityManager::goToFileBrowser(std::string path) {
   replaceActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput, std::move(path)));
 }
 
-bool ActivityManager::goToLibrary() {
-  auto activity = makeUniqueNoThrow<LibraryListActivity>(renderer, mappedInput);
+bool ActivityManager::goToLibrary(const bool restoreView) {
+  auto activity = makeUniqueNoThrow<LibraryListActivity>(renderer, mappedInput, restoreView);
   if (!activity) {
     LOG_ERR("ACT", "OOM: library activity");
     return false;
@@ -480,8 +482,23 @@ bool ActivityManager::goToReader(std::string path, const bool allowFastInitialRe
 
   auto activity = ReaderActivity::create(renderer, mappedInput, std::move(path), allowFastInitialRefresh);
   if (!activity) return false;
+  // A reopened book (next book, sync, waking up) keeps its origin. The reader saves the state
+  // once the first page is up.
+  if (currentActivity && currentActivity->name != "Boot" && currentActivity->name != "KOReaderSync" &&
+      !isReaderActivity()) {
+    const auto& from = currentActivity->name;
+    const auto origin = from == "Library"       ? BookOrigin::Library
+                        : from == "FileBrowser" ? BookOrigin::FileBrowser
+                                                : BookOrigin::Home;
+    APP_STATE.bookOrigin = static_cast<uint8_t>(origin);
+  }
   replaceActivity(std::move(activity));
   return true;
+}
+
+void ActivityManager::goToBookOrigin() {
+  if (static_cast<BookOrigin>(APP_STATE.bookOrigin) == BookOrigin::Library && goToLibrary(/*restoreView=*/true)) return;
+  goHome();
 }
 
 bool ActivityManager::goToSleep(bool fromTimeout) {

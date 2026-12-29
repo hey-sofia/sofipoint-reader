@@ -2,6 +2,7 @@
 
 #include <BoardConfig.h>
 #include <CrossPointSettings.h>
+#include <CrossPointState.h>
 #include <GfxRenderer.h>
 #include <HalGPIO.h>
 #include <HalTiltSensor.h>
@@ -10,6 +11,7 @@
 #include <cctype>
 #include <string_view>
 
+#include "BookExit.h"
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
 #include "activities/ActivityManager.h"
@@ -200,20 +202,24 @@ struct ReaderRefreshScope {
   ReaderRefreshScope& operator=(const ReaderRefreshScope&) = delete;
 };
 
-struct BackNavCallback {
-  void* ctx;
-  void (*fn)(void*);
-};
+inline void leaveBook(ActivityManager& activityManager, const char* filePath, const bool longPress) {
+  switch (bookExitFor(longPress, SETTINGS.backShortToFileBrowser != 0, static_cast<BookOrigin>(APP_STATE.bookOrigin))) {
+    case BookExit::FileBrowser:
+      activityManager.goToFileBrowser(filePath);
+      break;
+    case BookExit::Origin:
+      activityManager.goToBookOrigin();
+      break;
+    case BookExit::Home:
+      activityManager.goHome();
+      break;
+  }
+}
 
 // Returns true if the back button was consumed (caller should return).
-// Long press (>= GO_BACK_OR_HOME_MS):
-// - default: go to file browser
-// - with backShortToFileBrowser: go home
-// Short press (< GO_BACK_OR_HOME_MS):
-// - default: go home
-// - with backShortToFileBrowser: go to file browser.
+// bookExitFor() decides where a short and a long press (>= GO_BACK_OR_HOME_MS) go.
 inline bool handleBackNavigation(const MappedInputManager& mappedInput, ActivityManager& activityManager,
-                                 const char* filePath, BackNavCallback goHome) {
+                                 const char* filePath) {
   if (mappedInput.homeButtonAction() == HomeButtonAction::FileBrowser) {
     activityManager.goToFileBrowser(filePath);
     return true;
@@ -237,12 +243,7 @@ inline bool handleBackNavigation(const MappedInputManager& mappedInput, Activity
        (!isBackSharedWithPower || mappedInput.getHeldTime() < GO_BACK_OR_HOME_MS));
   if (!backTriggered) return false;
 
-  const bool longPress = mappedInput.getHeldTime() >= GO_BACK_OR_HOME_MS;
-  if (longPress != SETTINGS.backShortToFileBrowser) {
-    activityManager.goToFileBrowser(filePath);
-  } else {
-    goHome.fn(goHome.ctx);
-  }
+  leaveBook(activityManager, filePath, mappedInput.getHeldTime() >= GO_BACK_OR_HOME_MS);
   return true;
 }
 

@@ -47,6 +47,7 @@ void CrossPointState::toJson(JsonDocument& doc) const {
   doc["showBootScreen"] = showBootScreen;
   doc["lastSleepFact"] = lastSleepFact;
   doc["lastSleepScene"] = lastSleepScene;
+  doc["bookOrigin"] = bookOrigin;
 }
 
 bool CrossPointState::fromJson(JsonVariantConst doc) {
@@ -63,5 +64,6 @@ bool CrossPointState::fromJson(JsonVariantConst doc) {
   showBootScreen = doc["showBootScreen"] | true;
   lastSleepFact = doc["lastSleepFact"] | static_cast<uint8_t>(0);
   lastSleepScene = doc["lastSleepScene"] | static_cast<uint8_t>(0);
+  bookOrigin = doc["bookOrigin"] | static_cast<uint8_t>(0);
   return true;
 }
