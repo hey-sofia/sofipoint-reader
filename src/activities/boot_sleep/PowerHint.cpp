@@ -22,7 +22,8 @@ enum class Picture : uint8_t { Crescent, HalfMoon, FullMoon, Book, Sun };
 
 std::atomic<bool> shown{false};
 Picture wakePicture = Picture::Crescent;
-std::unique_ptr<uint8_t[]> boxBackground;  // the sleep screen behind the wake picture
+auto moonOrientation = GfxRenderer::Orientation::Portrait;  // of the screen under the moon
+std::unique_ptr<uint8_t[]> boxBackground;                   // the sleep screen behind the wake picture
 
 int boxX(const GfxRenderer& renderer) { return (renderer.getScreenWidth() - BOX) / 2; }
 int boxY(const GfxRenderer& renderer) { return renderer.getScreenHeight() / 8; }
@@ -154,11 +155,17 @@ bool powerHint::onScreen() { return shown; }
 void powerHint::setOnScreen(const bool value) { shown = value; }
 
 void powerHint::drawSleepPhase(const GfxRenderer& renderer, const int phase) {
+  moonOrientation = renderer.getOrientation();
   // At first the panel may be off, and an ordinary refresh would flash the whole screen.
   drawOver(renderer, phase <= 0 ? Picture::Crescent : phase == 1 ? Picture::HalfMoon : Picture::FullMoon, phase <= 0);
 }
 
-void powerHint::drawCoverWait(const GfxRenderer& renderer) { drawOver(renderer, Picture::Book, false); }
+void powerHint::drawCoverWait(GfxRenderer& renderer) {
+  const auto before = renderer.getOrientation();
+  renderer.setOrientation(moonOrientation);  // in the place of the moon
+  drawOver(renderer, Picture::Book, false);
+  renderer.setOrientation(before);
+}
 
 bool powerHint::holdToWake(GfxRenderer& renderer) {
   if (!gpio.isPowerButtonPhysicallyPressed()) return false;

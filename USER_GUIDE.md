@@ -640,7 +640,7 @@ The **Chatty dog** screen has three scenes, which take turns. Each shows the tit
 - **In space**: a rocket shows how far you are in your book. The panel below it has the percentage, the time left, your speed, the time read so far, the number of sittings and your days in a row.
 - **In the newspaper**: a short report about your book, a chart of the last 7 days in minutes, some more facts, and the phase of the moon.
 
-The scenes in space and in the newspaper need a book that you have started and not finished. The newspaper also needs the clock, and some reading in that book or in the last 7 days.
+The scenes in space and in the newspaper need a book that you have started and not finished. The newspaper also needs the clock, and either some reading in the last 7 days or enough history for that book.
 
 Facts that are not known are left out or shown as "--". The start date, the time read so far and the number of sittings are shown only when your recent reading sessions (at most 256) go back to the first pages of the book. The finish date assumes that you keep reading this book as much as in the last 7 days.
 

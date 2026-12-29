@@ -756,8 +756,11 @@ void SleepActivity::onEnter() {
   // The remaining sleep screens draw fresh content in normal polarity. This
   // activity draws directly from onEnter (outside ActivityManager's
   // per-render polarity resolution), so clear any inversion left over from a
-  // night-mode reader render.
-  display.setInverted(false);
+  // night-mode reader render. Chatty dog does so later: it may still change the
+  // moon, and a change of polarity would make that flash the whole screen.
+  if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::CHATTY_DOG || !powerHint::onScreen()) {
+    display.setInverted(false);
+  }
 
   // The full moon of a held power button already says it.
   const bool showPopup = !powerHint::onScreen();
@@ -803,7 +806,7 @@ void SleepActivity::onEnter() {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::BLANK):
       return renderBlankSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::CHATTY_DOG):
-      return renderChattyDogSleepScreen(frameWasInverted);
+      return renderChattyDogSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
       return renderCustomSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
@@ -1283,19 +1286,15 @@ bool SleepActivity::renderGraySleepImageQuickly(const Bitmap& bitmap, const int 
   return ready;
 }
 
-void SleepActivity::renderChattyDogSleepScreen(const bool frameWasInverted) const {
+void SleepActivity::renderChattyDogSleepScreen() const {
   releaseSdFontCachesForDecode(renderer);
   // First, because the panel is blank after the clear.
   const talkingDog::Story story = talkingDog::prepare([&] {
     if (!powerHint::onScreen()) return;  // the popup says it already
-    // Over the last screen as it was shown, where the moon is.
-    const auto orientation = renderer.getOrientation();
-    if (APP_STATE.lastSleepFromReader) ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
-    display.setInverted(frameWasInverted);
+    RenderLock lock;
     powerHint::drawCoverWait(renderer);
-    display.setInverted(false);
-    renderer.setOrientation(orientation);
   });
+  display.setInverted(false);
   clearBeforeSleepImage();
   renderer.clearScreen();
   talkingDog::draw(renderer, story);

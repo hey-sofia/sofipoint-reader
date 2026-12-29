@@ -334,10 +334,7 @@ struct Title {
 Title fitTitle(const Canvas& canvas, const std::string& title, const int width, const int largeFont,
                const int largeLines, const int smallFont, const int smallLines) {
   Title out{largeFont, canvas.wrap(largeFont, title.c_str(), width, largeLines + 1)};
-  // The wrapper also cuts a word that is wider than a line.
-  const bool cut =
-      std::any_of(out.lines.begin(), out.lines.end(), [](const std::string& line) { return line.ends_with("\u2026"); });
-  if (cut || static_cast<int>(out.lines.size()) > largeLines) {
+  if (static_cast<int>(out.lines.size()) > largeLines) {
     out = {smallFont, canvas.wrap(smallFont, title.c_str(), width, smallLines)};
   }
   return out;
