@@ -30,7 +30,7 @@ constexpr size_t MAX_TRIES = 3;
 // Runs make() until it succeeds, at most MAX_TRIES times per book: a cover may be unusable, or may
 // only have met a shortage. The marker holds a byte for each try, resets on the way included.
 template <typename Book, typename Make>
-void tryToMake(const Book& book, const std::string& image, Make make) {
+void tryToMake(const Book& book, const std::string& image, const std::function<void()>& beforeMaking, Make make) {
   if (Storage.exists(image.c_str())) return;
   LOG_DBG("CVR", "Making a cover: %u free, %u in one block", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   if (ESP.getFreeHeap() < MIN_FREE_HEAP || ESP.getMaxAllocHeap() < MIN_FREE_BLOCK) {
@@ -44,11 +44,13 @@ void tryToMake(const Book& book, const std::string& image, Make make) {
     if (file && file.size() >= MAX_TRIES) return;
     if (file) file.write("x", 1);
   }
+  beforeMaking();
   if (make()) Storage.remove(marker.c_str());
 }
 }  // namespace
 
-std::string bookCover::prepare(const std::string& bookPath, const int height) {
+std::string bookCover::prepare(const std::string& bookPath, const int height,
+                               const std::function<void()>& beforeMaking) {
   const int pixels = UITheme::coverThumbPixels(height);
   std::string image;
   if (FsHelpers::hasReflowableBookExtension(bookPath)) {
@@ -60,7 +62,7 @@ std::string bookCover::prepare(const std::string& bookPath, const int height) {
       return {};
     }
     image = epub->getThumbBmpPath(pixels);
-    tryToMake(*epub, image, [&] { return epub->generateThumbBmpFromSource(pixels); });
+    tryToMake(*epub, image, beforeMaking, [&] { return epub->generateThumbBmpFromSource(pixels); });
   } else if (FsHelpers::hasXtcExtension(bookPath)) {
     const auto xtc = makeUniqueNoThrow<Xtc>(bookPath, "/.crosspoint");
     if (!xtc) {
@@ -68,7 +70,7 @@ std::string bookCover::prepare(const std::string& bookPath, const int height) {
       return {};
     }
     image = xtc->getThumbBmpPath(pixels);
-    tryToMake(*xtc, image, [&] { return xtc->load() && xtc->generateThumbBmp(pixels); });
+    tryToMake(*xtc, image, beforeMaking, [&] { return xtc->load() && xtc->generateThumbBmp(pixels); });
   }
   if (image.empty() || !isImage(image)) return {};
   return image;

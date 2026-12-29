@@ -803,7 +803,7 @@ void SleepActivity::onEnter() {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::BLANK):
       return renderBlankSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::CHATTY_DOG):
-      return renderChattyDogSleepScreen();
+      return renderChattyDogSleepScreen(frameWasInverted);
     case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
       return renderCustomSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
@@ -1283,10 +1283,19 @@ bool SleepActivity::renderGraySleepImageQuickly(const Bitmap& bitmap, const int 
   return ready;
 }
 
-void SleepActivity::renderChattyDogSleepScreen() const {
+void SleepActivity::renderChattyDogSleepScreen(const bool frameWasInverted) const {
   releaseSdFontCachesForDecode(renderer);
   // First, because the panel is blank after the clear.
-  const talkingDog::Story story = talkingDog::prepare();
+  const talkingDog::Story story = talkingDog::prepare([&] {
+    if (!powerHint::onScreen()) return;  // the popup says it already
+    // Over the last screen as it was shown, where the moon is.
+    const auto orientation = renderer.getOrientation();
+    if (APP_STATE.lastSleepFromReader) ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+    display.setInverted(frameWasInverted);
+    powerHint::drawCoverWait(renderer);
+    display.setInverted(false);
+    renderer.setOrientation(orientation);
+  });
   clearBeforeSleepImage();
   renderer.clearScreen();
   talkingDog::draw(renderer, story);

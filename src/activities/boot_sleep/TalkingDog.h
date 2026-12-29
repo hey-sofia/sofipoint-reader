@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 
 #include "util/ReadingFacts.h"
@@ -40,8 +41,8 @@ struct Story {
 };
 
 // Reads the log, picks the next scene and another fact than last time, and saves which. The first
-// time with a book this also makes its cover.
-Story prepare();
+// time with a book this also makes its cover, after a call to beforeCover: that can take seconds.
+Story prepare(const std::function<void()>& beforeCover);
 // Draws in black on the cleared framebuffer. Adds its fonts to the renderer.
 void draw(GfxRenderer& renderer, const Story& story);
 

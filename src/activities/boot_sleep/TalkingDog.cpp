@@ -238,8 +238,8 @@ class Canvas {
       rect(x, y, COVER_WIDTH, COVER_HEIGHT, false);  // a damaged image may be partly drawn
       frame(x + 7, y + 7, COVER_WIDTH - 14, COVER_HEIGHT - 14, 1, 0);
       int baseline = y + 45;
-      for (const std::string& line : wrap(BOLD_FONT, story.title.c_str(), COVER_WIDTH - 28, 6)) {
-        centered(BOLD_FONT, x + COVER_WIDTH / 2, baseline, line.c_str());
+      for (const std::string& words : wrap(BOLD_FONT, story.title.c_str(), COVER_WIDTH - 28, 6)) {
+        centered(BOLD_FONT, x + COVER_WIDTH / 2, baseline, words.c_str());
         baseline += 23;
       }
     }
@@ -325,6 +325,24 @@ void formatWeek(char* const out, const size_t size, const readingFacts::Summary&
   snprintf(out, size, change > 0 ? tr(STR_SLEEP_WEEK_UP) : tr(STR_SLEEP_WEEK_DOWN), week, difference);
 }
 
+struct Title {
+  int font;
+  std::vector<std::string> lines;
+};
+
+// In the large font if all of it fits, else in the small one, which cuts what is still too long.
+Title fitTitle(const Canvas& canvas, const std::string& title, const int width, const int largeFont,
+               const int largeLines, const int smallFont, const int smallLines) {
+  Title out{largeFont, canvas.wrap(largeFont, title.c_str(), width, largeLines + 1)};
+  // The wrapper also cuts a word that is wider than a line.
+  const bool cut =
+      std::any_of(out.lines.begin(), out.lines.end(), [](const std::string& line) { return line.ends_with("\u2026"); });
+  if (cut || static_cast<int>(out.lines.size()) > largeLines) {
+    out = {smallFont, canvas.wrap(smallFont, title.c_str(), width, smallLines)};
+  }
+  return out;
+}
+
 void drawHeader(const Canvas& canvas, const Story& story, const char* title) {
   constexpr int BASELINE = 34;
   canvas.text(LABEL_FONT, LEFT, BASELINE, title, 1);
@@ -344,7 +362,7 @@ void weekdayName(char* const out, const size_t size, const Story& story, const i
 // The lines of the picture on the TV, kept clear of the dog, and of the cover when there is one.
 void drawScreenLines(const Canvas& canvas, const float dogCenter, const bool cover) {
   constexpr int TOP = 128;
-  constexpr int BOTTOM = 350;
+  constexpr int BOTTOM = 338;
   constexpr int CORNER = 34;
   constexpr int COVER_FROM = 268;
   constexpr int COVER_TO = 404;
@@ -386,9 +404,14 @@ void drawTv(const Canvas& canvas, const Story& story) {
     canvas.cover(story, 276, 134);
     char read[32];
     snprintf(read, sizeof(read), tr(STR_SLEEP_PERCENT_READ), facts.bookPercent);
-    const int end = canvas.ending(BOLD_FONT, 396, 391, read);
-    canvas.text(TITLE_FONT, 66, 391, canvas.cut(TITLE_FONT, story.title, end - 66 - 14).c_str());
-    canvas.text(TEXT_FONT, 66, 413, canvas.cut(TEXT_FONT, story.author, 300).c_str());
+    const Title title = fitTitle(canvas, story.title, 330, TITLE_FONT, 1, BOLD_FONT, 2);
+    int baseline = title.lines.size() > 1 ? 364 : 374;
+    for (const std::string& line : title.lines) {
+      canvas.text(title.font, 66, baseline, line.c_str());
+      baseline += 22;
+    }
+    const int end = canvas.ending(BOLD_FONT, 396, 409, read);
+    canvas.text(TEXT_FONT, 66, 409, canvas.cut(TEXT_FONT, story.author, end - 66 - 14).c_str());
   }
 
   char headline[64];
@@ -574,8 +597,13 @@ void drawSpace(const Canvas& canvas, const Story& story) {
   constexpr int BOOK_X = 414;
   canvas.centered(LABEL_FONT, BOOK_X, 82, tr(STR_SLEEP_NOW_READING), 1);
   canvas.cover(story, BOOK_X - COVER_WIDTH / 2, 94);
-  canvas.centered(TITLE_FONT, BOOK_X, 326, canvas.cut(TITLE_FONT, story.title, 172).c_str());
-  canvas.centered(TEXT_FONT, BOOK_X, 347, canvas.cut(TEXT_FONT, story.author, 172).c_str());
+  const Title title = fitTitle(canvas, story.title, 172, TITLE_FONT, 2, BOLD_FONT, 3);
+  int baseline = 326;
+  for (const std::string& line : title.lines) {
+    canvas.centered(title.font, BOOK_X, baseline, line.c_str());
+    baseline += 21;
+  }
+  canvas.centered(TEXT_FONT, BOOK_X, baseline, canvas.cut(TEXT_FONT, story.author, 172).c_str());
 
   // The rocket stays clear of both planets.
   constexpr float FIRST_PAGE = 0.2f;
@@ -669,23 +697,26 @@ void drawNewspaper(const Canvas& canvas, const Story& story) {
 
   snprintf(text, sizeof(text), tr(STR_SLEEP_PERCENT_THROUGH), facts.bookPercent);
   canvas.text(BIG_FONT, LEFT, 186, text);
-  canvas.text(BIG_FONT, LEFT, 224, canvas.cut(BIG_FONT, story.title, RIGHT - LEFT).c_str());
-
-  constexpr int COVER_Y = 244;
-  constexpr int STORY_X = LEFT + COVER_WIDTH + 22;
-  canvas.cover(story, LEFT, COVER_Y);
-  int y = COVER_Y + COVER_HEIGHT + 24;
-  for (const std::string& line : canvas.wrap(TEXT_FONT, story.author.c_str(), COVER_WIDTH, 2)) {
-    canvas.text(TEXT_FONT, LEFT, y, line.c_str());
-    y += 22;
+  const Title title = fitTitle(canvas, story.title, RIGHT - LEFT, BIG_FONT, 2, TITLE_FONT, 2);
+  const int titleLine = title.font == BIG_FONT ? 36 : 27;
+  int y = 186;
+  for (const std::string& line : title.lines) {
+    y += titleLine;
+    canvas.text(title.font, LEFT, y, line.c_str());
   }
 
-  constexpr int PAGE_END = 512;
-  y = COVER_Y + 15;
+  const int coverY = y + 20;
+  constexpr int STORY_X = LEFT + COVER_WIDTH + 22;
+  canvas.cover(story, LEFT, coverY);
+  const int authorY = coverY + COVER_HEIGHT + 24;
+  canvas.text(TEXT_FONT, LEFT, authorY, canvas.cut(TEXT_FONT, story.author, RIGHT - LEFT).c_str());
+
+  const int storyEnd = authorY - 24;
+  y = coverY + 15;
   const auto paragraph = [&](const char* words) {
     constexpr int LINE = 25;
     const auto lines = canvas.wrap(TEXT_FONT, words, RIGHT - STORY_X, 4);
-    if (y + LINE * (static_cast<int>(lines.size()) - 1) > PAGE_END) return;
+    if (y + LINE * (static_cast<int>(lines.size()) - 1) > storyEnd) return;
     for (const std::string& line : lines) {
       canvas.text(TEXT_FONT, STORY_X, y, line.c_str());
       y += LINE;
@@ -702,6 +733,10 @@ void drawNewspaper(const Canvas& canvas, const Story& story) {
     } else {
       snprintf(text, sizeof(text), tr(STR_SLEEP_NEWS_SO_FAR), duration, facts.bookSittings, date);
     }
+    paragraph(text);
+  } else if (facts.weekSeconds > 0) {
+    factText::duration(duration, sizeof(duration), facts.weekSeconds);
+    snprintf(text, sizeof(text), tr(STR_SLEEP_NEWS_WEEK), duration);
     paragraph(text);
   }
   if (facts.secondsLeft > 0) {
@@ -798,11 +833,12 @@ bool canShow(const Scene scene, const Story& story) {
   if (story.title.empty()) return false;
   // Its page would be mostly empty.
   return scene != Scene::Newspaper ||
-         (story.today.day > 0 && (story.facts.bookSittings > 0 || story.facts.secondsLeft > 0));
+         (story.today.day > 0 &&
+          (story.facts.bookSittings > 0 || story.facts.secondsLeft > 0 || story.facts.weekSeconds > 0));
 }
 }  // namespace
 
-Story talkingDog::prepare() {
+Story talkingDog::prepare(const std::function<void()>& beforeCover) {
   Story story;
   auto& facts = story.facts;
   const int64_t now = readingSessionLog::clockNow();
@@ -859,7 +895,7 @@ Story talkingDog::prepare() {
           static_cast<unsigned>(facts.factCount), millis() - started);
   if (!path.empty()) {
     [[maybe_unused]] const unsigned long coverStarted = millis();
-    story.cover = bookCover::prepare(path, COVER_HEIGHT);
+    story.cover = bookCover::prepare(path, COVER_HEIGHT, beforeCover);
     LOG_DBG("SLP", "Cover in %lu ms, %u bytes of stack never used", millis() - coverStarted,
             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   }

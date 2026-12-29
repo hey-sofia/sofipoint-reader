@@ -27,7 +27,7 @@ class SleepActivity final : public Activity {
   void renderLastScreenSleepScreen() const;
   void renderTransparentCustomSleepScreen() const;
   void renderBlankSleepScreen() const;
-  void renderChattyDogSleepScreen() const;
+  void renderChattyDogSleepScreen(bool frameWasInverted) const;
   // Clears to white so the previous page does not ghost through the sleep image.
   void clearBeforeSleepImage() const;
   // Draws a grayscale image with almost no blank screen in between: one gray plane is read before
