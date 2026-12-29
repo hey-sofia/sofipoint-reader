@@ -14,7 +14,7 @@ class ReadingStatsActivity final : public Activity {
   void showWeek(int newWeek);
   void drawTotals(int week, int x, int& y, int width) const;
   void drawBars(int week, int x, int y, int width, int height) const;
-  void drawFacts(int x, int y, int width, int bottom) const;
+  void drawFacts(int x, int top, int width, int bottom) const;
 
  public:
   explicit ReadingStatsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)

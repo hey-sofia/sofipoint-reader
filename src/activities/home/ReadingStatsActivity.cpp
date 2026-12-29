@@ -163,8 +163,9 @@ void ReadingStatsActivity::drawBars(const int week, const int x, const int y, co
   renderer.fillRect(x, baseline, width, 2);
 }
 
-void ReadingStatsActivity::drawFacts(const int x, int y, const int width, const int bottom) const {
+void ReadingStatsActivity::drawFacts(const int x, const int top, const int width, const int bottom) const {
   using readingFacts::Fact;
+  int y = top;
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   const int rowHeight = lineHeight + 2 * ROW_PADDING;
   const auto drawRow = [&](const char* label, const char* value) {
