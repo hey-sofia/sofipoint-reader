@@ -17,6 +17,7 @@
 #include "I18n.h"
 #include "RecentBooksStore.h"
 #include "clippings/SelectionGeometry.h"
+#include "components/ChapterMarks.h"
 #include "components/HeaderBackTapTarget.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
@@ -825,7 +826,8 @@ void BaseTheme::fillPopupProgress(const GfxRenderer& renderer, const Rect& layou
 
 void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage,
                               const int pageCount, std::string title, const int paddingBottom, const int textYOffset,
-                              const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated) {
+                              const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated,
+                              const StatusBarChapters& chapters) {
   auto metrics = UITheme::getInstance().getMetrics();
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
@@ -849,17 +851,28 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
   int leftClusterWidth = 0;
   int rightClusterWidth = 0;
 
-  if (sb.showBookProgressPercent || sb.showChapterPageCount) {
+  const bool showTimeLeft = chapters.minutesLeft >= 0;
+  const bool showPageCount = sb.showChapterPageCount && !showTimeLeft;
+  if (sb.showBookProgressPercent || showPageCount || showTimeLeft) {
     // Right aligned text for progress counter
-    char progressStr[32];
+    char progressStr[80];
     // Not "%.0f": newlib keeps the buffers of a float conversion for the task's lifetime, and this
     // first runs during chapter layout, where they split the largest free heap block.
     const int bookPercent = static_cast<int>(bookProgress + 0.5f);
 
     // Draw the estimate marker separately so it can use the next UI font size.
-    const bool showEstimate = pageCountEstimated && sb.showChapterPageCount;
+    const bool showEstimate = pageCountEstimated && showPageCount;
 
-    if (sb.showBookProgressPercent && sb.showChapterPageCount) {
+    if (showTimeLeft) {
+      const int hours = chapters.minutesLeft / 60;
+      const int length =
+          hours > 0
+              ? snprintf(progressStr, sizeof(progressStr), tr(STR_HOURS_MINUTES_LEFT), hours, chapters.minutesLeft % 60)
+              : snprintf(progressStr, sizeof(progressStr), tr(STR_MINUTES_LEFT), chapters.minutesLeft);
+      if (sb.showBookProgressPercent && length > 0 && length < static_cast<int>(sizeof(progressStr))) {
+        snprintf(progressStr + length, sizeof(progressStr) - length, "  %d%%", bookPercent);
+      }
+    } else if (sb.showBookProgressPercent && showPageCount) {
       snprintf(progressStr, sizeof(progressStr), "%d/%d  %d%%", currentPage, pageCount, bookPercent);
     } else if (sb.showBookProgressPercent) {
       snprintf(progressStr, sizeof(progressStr), "%d%%", bookPercent);
@@ -890,6 +903,17 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
       // Chapter progress
       progress = (pageCount > 0) ? (static_cast<float>(currentPage) / pageCount) * 100 : 0;
     }
+    // White on the filled part, black after it.
+    const auto drawChapterMarks = [&](const int left, const int maxWidth, const int filled, const int y,
+                                      const int height) {
+      // The A4 draws the bar into its gray planes too, where white would come out as dark gray.
+      const bool grayPass =
+          BoardConfig::isEegoA4() && renderer.getRenderMode() != GfxRenderer::BW && !renderer.grayPlanesAreAbsolute();
+      chapterMarks::forEach(chapters.starts, chapters.count, maxWidth, [&](const int x) {
+        if (grayPass && x < filled) return;
+        renderer.fillRect(left + x, y, chapterMarks::WIDTH, height, x >= filled);
+      });
+    };
     if (BoardConfig::isEegoA4() && fillMargin) {
       // EEGO A4: a slim line hugging the bottom bezel instead of a slab filling
       // the bottom inset. Its top row sits edgeGap px above the panel edge and
@@ -903,8 +927,10 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
           radius > 0 ? static_cast<int>(std::ceil(radius - std::sqrt(static_cast<float>(radius * radius - d * d)))) : 0;
       const int barLeft = std::max(orientedMarginLeft, intrusion + 1);
       const int barRight = renderer.getScreenWidth() - std::max(orientedMarginRight, intrusion + 1);
-      const int barWidth = std::max(0, barRight - barLeft) * static_cast<int>(std::min<size_t>(progress, 100)) / 100;
+      const int barMaxWidth = std::max(0, barRight - barLeft);
+      const int barWidth = barMaxWidth * static_cast<int>(std::min<size_t>(progress, 100)) / 100;
       renderer.fillRect(barLeft, barY, barWidth, sb.progressBarHeightPx + edgeGap, true);
+      drawChapterMarks(barLeft, barMaxWidth, barWidth, barY, sb.progressBarHeightPx + edgeGap);
     } else {
       const int barMarginLeft = fillMargin ? 0 : orientedMarginLeft;
       const int barMarginRight = fillMargin ? 0 : orientedMarginRight;
@@ -914,6 +940,7 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
       const int barWidth = progressBarMaxWidth * progress / 100;
       const int barHeight = sb.progressBarHeightPx + (fillMargin ? orientedMarginBottom - 1 : 0);
       renderer.fillRect(barMarginLeft, progressBarY, barWidth, barHeight, true);
+      drawChapterMarks(barMarginLeft, progressBarMaxWidth, barWidth, progressBarY, barHeight);
     }
   }
 

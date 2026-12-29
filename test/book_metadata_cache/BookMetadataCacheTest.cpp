@@ -214,3 +214,28 @@ TEST(BookMetadataCacheToc, EntriesPointAtTheirSpineItemWithAndWithoutTheIndex) {
     EXPECT_EQ(cache.getTocEntry(spineCount).spineIndex, -1) << spineCount << " chapters";
   }
 }
+
+TEST(BookMetadataCacheToc, ChapterStartsSkipFilesOfTheSameChapter) {
+  const ScopedTempDir tempDir;
+  zipEntrySizes.clear();
+  for (int i = 0; i < 6; i++) zipEntrySizes[chapterHref(i)] = 1000;
+  BookMetadataCache cache(tempDir.path().string());
+  ASSERT_TRUE(cache.beginWrite() && cache.beginContentOpfPass());
+  for (int i = 0; i < 6; i++) cache.createSpineEntry(chapterHref(i));
+  ASSERT_TRUE(cache.endContentOpfPass() && cache.beginTocPass());
+  // File 0 has no entry, chapter A runs over files 1 to 3, and B and its section share file 4.
+  cache.createTocEntry("A", chapterHref(1), "", 1);
+  cache.createTocEntry("B", chapterHref(4), "", 1);
+  cache.createTocEntry("B.1", chapterHref(4), "part", 2);
+  cache.createTocEntry("C", chapterHref(5), "", 1);
+  ASSERT_TRUE(cache.endTocPass() && cache.endWrite());
+  ASSERT_TRUE(cache.buildBookBin("book.epub", {}));
+  uint16_t starts[6] = {};
+  EXPECT_EQ(cache.readChapterStarts(starts, 6), 0u) << "not loaded";
+  ASSERT_TRUE(cache.load());
+  ASSERT_EQ(cache.readChapterStarts(starts, 6), 3u);
+  EXPECT_EQ(starts[0], 1666);
+  EXPECT_EQ(starts[1], 6666);
+  EXPECT_EQ(starts[2], 8333);
+  EXPECT_EQ(cache.readChapterStarts(starts, 2), 2u);
+}

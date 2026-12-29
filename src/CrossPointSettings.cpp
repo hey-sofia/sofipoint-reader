@@ -420,6 +420,8 @@ CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpec() const {
   StatusBarSpec spec;
   spec.showChapterPageCount = statusBarChapterPageCount != 0;
   spec.showBookProgressPercent = statusBarBookProgressPercentage != 0;
+  spec.showTimeLeft = statusBarTimeLeft != 0;
+  spec.showChapterMarks = statusBarChapterMarks != 0 && statusBarProgressBar == BOOK_PROGRESS;
   spec.titleMode = statusBarTitle;
   spec.showBattery = statusBarBattery != 0;
   spec.showBatteryPercent = hideBatteryPercentage == HIDE_NEVER;

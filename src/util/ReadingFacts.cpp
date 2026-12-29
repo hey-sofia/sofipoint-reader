@@ -56,8 +56,7 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   uint32_t total = 0;
   size_t used = 0;
   size_t recent = 0;
-  uint32_t bookSeconds = 0;
-  uint32_t bookProgress = 0;
+  readingPace::Pace pace;
   int64_t oldestAge = 0;
 
   for (size_t i = 0; i < count; ++i) {
@@ -83,11 +82,7 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
       left -= part;
     }
 
-    // Over 1% in 20 seconds is a jump through the book, not reading.
-    if (s.book == last->book && s.toBp > s.fromBp && s.toBp - s.fromBp <= s.seconds * 5) {
-      bookSeconds += s.seconds;
-      bookProgress += s.toBp - s.fromBp;
-    }
+    if (s.book == last->book) pace.add(s.seconds, s.fromBp, s.toBp);
   }
 
   uint32_t previousWeek = 0;
@@ -103,9 +98,10 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   out.streakMayBeLonger = out.streakDays > 0 && (day == DAYS || day >= knownDays);
   if (knownDays < 7) out.weekSeconds = 0;
   out.favouriteHour = static_cast<uint8_t>(std::max_element(hourSeconds, hourSeconds + 24) - hourSeconds);
-  if (bookProgress >= 300 && bookSeconds >= 1200 && last->toBp < 9900) {
-    out.secondsLeft = static_cast<uint32_t>(static_cast<uint64_t>(bookSeconds) * (10000 - last->toBp) / bookProgress);
-    out.speedBp = static_cast<uint16_t>(static_cast<uint64_t>(bookProgress) * 3600 / bookSeconds);
+  if (pace.known() && last->toBp < 9900) {
+    out.secondsLeft =
+        static_cast<uint32_t>(static_cast<uint64_t>(pace.seconds) * (10000 - last->toBp) / pace.progressBp);
+    out.speedBp = static_cast<uint16_t>(static_cast<uint64_t>(pace.progressBp) * 3600 / pace.seconds);
   }
 
   const auto add = [&out](const Fact fact) { out.facts[out.factCount++] = fact; };
@@ -114,6 +110,30 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   if (out.secondsLeft >= MIN_NOTABLE_SECONDS) add(Fact::TimeLeft);
   if (knownDays >= 14 && previousWeek >= MIN_NOTABLE_SECONDS && out.weekSeconds > previousWeek) add(Fact::BetterWeek);
   if (out.streakDays >= 3) add(Fact::Streak);
+  return out;
+}
+
+readingPace::Pace bookPace(Session* const sessions, const size_t count, const uint32_t book) {
+  const auto measured = [](const Session& s) {
+    readingPace::Pace pace;
+    pace.add(s.seconds, s.fromBp, s.toBp);
+    return pace;
+  };
+  // Whether a is more than `times` as fast as b.
+  const auto faster = [](const readingPace::Pace& a, const readingPace::Pace& b, const uint32_t times) {
+    return static_cast<uint64_t>(a.progressBp) * b.seconds > static_cast<uint64_t>(b.progressBp) * a.seconds * times;
+  };
+  Session* const end = std::remove_if(sessions, sessions + count,
+                                      [&](const Session& s) { return s.book != book || measured(s).progressBp == 0; });
+  readingPace::Pace out;
+  // One session alone cannot show whether it holds a jump.
+  if (end - sessions < 2) return out;
+  std::sort(sessions, end, [&](const Session& a, const Session& b) { return faster(measured(b), measured(a), 1); });
+  // A session far above the usual speed holds a jump that the log cannot tell from reading.
+  const readingPace::Pace usual = measured(sessions[(end - sessions - 1) / 2]);
+  for (const Session* s = sessions; s != end && !faster(measured(*s), usual, 2); ++s) out.add(measured(*s));
+  // Page turns measured from now on are more exact, so let them take over soon.
+  out.limitWeight(3600);
   return out;
 }
 

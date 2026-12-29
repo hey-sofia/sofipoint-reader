@@ -158,6 +158,12 @@ bool readingSessionLog::append(const std::string& document, const std::string& b
   return written;
 }
 
+uint32_t readingSessionLog::bookKey(const char* const document) {
+  char hash[9] = {};
+  strncpy(hash, document, 8);
+  return static_cast<uint32_t>(strtoul(hash, nullptr, 16));
+}
+
 readingSessionLog::Recent readingSessionLog::readRecent(readingFacts::Session* const out, const size_t max) {
   if (max == 0 || !Storage.exists(LOG_PATH)) return {};
   HalFile file = Storage.open(LOG_PATH);
@@ -181,10 +187,8 @@ readingSessionLog::Recent readingSessionLog::readRecent(readingFacts::Session* c
     const uint32_t seconds = entry["secs"] | static_cast<uint32_t>(0);
     if (!isDocumentId(document) || start < MIN_START || seconds < MIN_SECONDS || seconds > MAX_SECONDS) continue;
     lastPath = entry["path"] | "";
-    char hash[9] = {};
-    memcpy(hash, document, 8);
     out[count++ % max] = {start,
-                          static_cast<uint32_t>(strtoul(hash, nullptr, 16)),
+                          bookKey(document),
                           seconds,
                           static_cast<int16_t>(std::clamp(entry["tz"] | 0, -720, 840)),
                           static_cast<uint16_t>(std::clamp(entry["from"] | 0, 0, 10000)),

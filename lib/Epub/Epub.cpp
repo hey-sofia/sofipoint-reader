@@ -1252,6 +1252,10 @@ int Epub::getSpineIndexForSize(const size_t bytes) const {
   return bookMetadataCache->getSpineIndexForSize(static_cast<uint32_t>(bytes));
 }
 
+size_t Epub::readChapterStarts(uint16_t* const out, const size_t max) const {
+  return bookMetadataCache ? bookMetadataCache->readChapterStarts(out, max) : 0;
+}
+
 size_t Epub::getBookSize() const {
   if (!bookMetadataCache || !bookMetadataCache->isLoaded() || bookMetadataCache->getSpineCount() == 0) {
     return 0;

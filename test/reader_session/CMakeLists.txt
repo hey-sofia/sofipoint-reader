@@ -4,6 +4,7 @@ add_executable(ReaderSessionTest
 )
 
 target_include_directories(ReaderSessionTest PRIVATE
+  ${REPO_ROOT}/src
   ${REPO_ROOT}/src/activities/reader
 )
 
