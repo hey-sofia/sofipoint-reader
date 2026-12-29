@@ -30,7 +30,8 @@ struct Summary {
   uint32_t daySeconds[7] = {};  // today first
   uint16_t speedBp = 0;         // progress per hour in the book read last, 0 when unknown
 
-  // The book read last, since its first pages. All 0 when the log does not reach back to them.
+  uint32_t book = 0;  // Session::book of the book read last
+  // That book since its first pages. All 0 when the log does not reach back to them.
   int64_t bookStart = 0;  // Unix time
   uint32_t bookSeconds = 0;
   uint16_t bookSittings = 0;
@@ -47,10 +48,15 @@ struct Summary {
   // Call for each recent book, the last opened first. A negative percentage means unknown.
   void addBook(int percent);
   void remove(Fact fact);
+  // Forgets all about the book read last, for when another book is shown.
+  void clearBook();
   bool has(Fact fact) const;
   // Any fact but `last`, unless it is the only one. None without facts.
   Fact pick(uint32_t random, Fact last) const;
 };
+
+// To 5 minutes, and never to nothing. More would look more exact than it is.
+uint32_t roundTimeLeft(uint32_t seconds);
 
 // Sessions in log order. Those dated after `now` came from a wrong clock and are ignored. Without
 // the complete history, facts that look back past the oldest session are left out.

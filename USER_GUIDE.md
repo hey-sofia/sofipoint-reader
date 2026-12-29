@@ -229,7 +229,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Dark" (default) - The default dark Crosspoint logo sleep screen
   - "Light" - The same default sleep screen, on a white background
   - "Custom" - Custom images from the SD card; see [Sleep Screen](#37-sleep-screen) below for more information
-  - "Chatty dog" - The SofiPoint dog with facts about your reading; see [Sleep Screen](#37-sleep-screen) below
+  - "Chatty dog" - The SofiPoint dog with your current book and facts about your reading; see [Sleep Screen](#37-sleep-screen) below
   - "Cover" - The book cover image
   - "None" - A blank screen
   - "Cover + Custom" - The book cover image while actively reading, falls back to "Custom" behavior otherwise
@@ -634,17 +634,17 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 
 #### Reading facts
 
-The **Chatty dog** screen has three scenes, which take turns. Each shows the title, author and cover of the unfinished book that you opened last:
+The **Chatty dog** screen has three scenes, which take turns. Each shows the title, author and cover of the last book you opened that is started (at least 1%) and not finished:
 
-- **On TV**: one main fact, such as your longest sitting, the hour you read the most, or how long is left in your last book. It changes each time if there is more than one. Below it are the time read and left in your book, and your reading on each of the last 7 days. The channel number is the hour you read the most.
+- **On TV**: one main fact, such as your longest sitting, the hour you read the most, or how long is left in your last book. It changes each time if there is more than one. Below it are the time read and left in your book, your usual reading time, your days in a row, and your reading on each of the last 7 days. The channel number is the hour you read the most.
 - **In space**: a rocket shows how far you are in your book. The panel below it has the percentage, the time left, your speed, the time read so far, the number of sittings and your days in a row.
 - **In the newspaper**: a short report about your book, a chart of the last 7 days in minutes, some more facts, and the phase of the moon.
 
 The scenes in space and in the newspaper need a book that you have started and not finished. The newspaper also needs enough reading in that book to write about, and the clock.
 
-Facts that are not known are left out or shown as "--". The start date, the time read so far and the number of sittings need a reading log that goes back to the first pages of the book. The finish date assumes that you keep reading this book as much as in the last 7 days.
+Facts that are not known are left out or shown as "--". The start date, the time read so far and the number of sittings are shown only when your recent reading sessions (at most 256) go back to the first pages of the book. The finish date assumes that you keep reading this book as much as in the last 7 days.
 
-The first time a book appears here, its cover has to be prepared, so going to sleep takes longer. A book without a cover gets its title on a plain one. The title and cover can be seen by anyone who looks at the sleeping device.
+The first time a book appears here, its cover has to be prepared, so going to sleep takes longer. A book gets its title on a plain cover when it has none, or when its picture cannot be used, for example because it is too large. The title and cover can be seen by anyone who looks at the sleeping device.
 
 How far you are in your book, and how many recent books you have started, are known right away. The other facts appear once there is enough history for them. If they never do, check that the clock is set. When there is nothing to show, the TV says so.
 

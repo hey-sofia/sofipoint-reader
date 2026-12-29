@@ -229,3 +229,39 @@ TEST(ReadingFacts, PreviousWeekNeedsTwoKnownWeeks) {
   EXPECT_EQ(run(sessions).previousWeekSeconds, 3600u);
   EXPECT_EQ(run(sessions, NOW, false).previousWeekSeconds, 0u);
 }
+
+TEST(ReadingFacts, SecondsAreNotShownAsReading) {
+  Session brief = at(0, 20, 0, 0, 200);
+  brief.seconds = 40;
+  const Summary s = run({brief});
+  EXPECT_EQ(s.bookSittings, 0);
+  EXPECT_EQ(s.bookStart, 0);
+  EXPECT_EQ(s.weekSeconds, 0u);
+}
+
+TEST(ReadingFacts, NamesTheBookOfTheLastPastSession) {
+  // The newest session was logged while the clock ran ahead.
+  EXPECT_EQ(run({at(1, 20, 30, 0, 1000, 7), at(-3, 20, 30, 0, 1000, 8)}).book, 7u);
+}
+
+TEST(ReadingFacts, ClearBookKeepsTheOtherFacts) {
+  std::vector<Session> sessions;
+  for (int day = 4; day >= 0; --day) sessions.push_back(at(day, 20, 60, (4 - day) * 1000, (5 - day) * 1000));
+  Summary s = run(sessions);
+  ASSERT_TRUE(has(s, Fact::TimeLeft));
+  s.clearBook();
+  EXPECT_FALSE(has(s, Fact::TimeLeft));
+  EXPECT_TRUE(has(s, Fact::Streak));
+  EXPECT_EQ(s.secondsLeft, 0u);
+  EXPECT_EQ(s.speedBp, 0);
+  EXPECT_EQ(s.bookSeconds, 0u);
+  EXPECT_EQ(s.bookSittings, 0);
+  EXPECT_EQ(s.finishDays, 0);
+  EXPECT_EQ(s.streakDays, 5);
+}
+
+TEST(ReadingFacts, TimeLeftIsRoundedToFiveMinutes) {
+  EXPECT_EQ(roundTimeLeft(20), 300u);
+  EXPECT_EQ(roundTimeLeft(779), 900u);
+  EXPECT_EQ(roundTimeLeft(5400), 5400u);
+}

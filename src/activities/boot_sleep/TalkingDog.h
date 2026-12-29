@@ -31,7 +31,6 @@ struct Story {
   std::string title;
   std::string author;
   std::string cover;
-  bool bookKnown = false;  // the facts about the book read last are about this one
   Date today;
   Date bookStart;
   Date bookFinish;

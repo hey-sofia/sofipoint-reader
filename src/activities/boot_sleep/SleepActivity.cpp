@@ -1284,6 +1284,7 @@ bool SleepActivity::renderGraySleepImageQuickly(const Bitmap& bitmap, const int 
 }
 
 void SleepActivity::renderChattyDogSleepScreen() const {
+  releaseSdFontCachesForDecode(renderer);
   // First, because the panel is blank after the clear.
   const talkingDog::Story story = talkingDog::prepare();
   clearBeforeSleepImage();

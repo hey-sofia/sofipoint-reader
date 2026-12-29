@@ -44,12 +44,9 @@ const char* describeFact(const readingFacts::Fact fact, const readingFacts::Summ
       factText::hour(headline, size, facts.favouriteHour);
       return tr(STR_SLEEP_FACT_HOUR);
     case readingFacts::Fact::TimeLeft: {
-      const int minutes = static_cast<int>(facts.secondsLeft / 60);
-      if (minutes >= 90) {
-        snprintf(headline, size, tr(STR_SLEEP_FACT_LEFT_HOURS), (minutes + 30) / 60);
-      } else {
-        snprintf(headline, size, tr(STR_SLEEP_FACT_LEFT_MINUTES), (minutes + 2) / 5 * 5);
-      }
+      char duration[32];
+      factText::duration(duration, sizeof(duration), readingFacts::roundTimeLeft(facts.secondsLeft));
+      snprintf(headline, size, tr(STR_SLEEP_ABOUT_TIME), duration);
       return tr(STR_SLEEP_FACT_LEFT);
     }
     case readingFacts::Fact::BetterWeek:
@@ -68,6 +65,10 @@ const char* describeFact(const readingFacts::Fact fact, const readingFacts::Summ
       return tr(STR_SLEEP_FACT_BOOKS);
     case readingFacts::Fact::None:
       break;
+  }
+  if (facts.weekSeconds > 0) {
+    factText::duration(headline, size, facts.weekSeconds);
+    return tr(STR_SLEEP_FACT_WEEK_TOTAL);
   }
   snprintf(headline, size, "%s", tr(STR_STATS_EMPTY_TITLE));
   return tr(STR_STATS_EMPTY);
@@ -234,6 +235,7 @@ class Canvas {
   // A book without a picture gets its title on a plain cover.
   void cover(const Story& story, const int x, const int y) const {
     if (!bookCover::draw(renderer, story.cover, left + x, top + y, COVER_WIDTH, COVER_HEIGHT)) {
+      rect(x, y, COVER_WIDTH, COVER_HEIGHT, false);  // a damaged image may be partly drawn
       frame(x + 7, y + 7, COVER_WIDTH - 14, COVER_HEIGHT - 14, 1, 0);
       int baseline = y + 45;
       for (const std::string& line : wrap(BOLD_FONT, story.title.c_str(), COVER_WIDTH - 28, 6)) {
@@ -304,6 +306,11 @@ void formatDay(char* const out, const size_t size, const talkingDog::Date& date)
   snprintf(out, size, tr(STR_STATS_DATE), date.day, month);
 }
 
+// "5", or "41+" when it may be longer.
+void formatStreak(char* const out, const size_t size, const readingFacts::Summary& facts) {
+  snprintf(out, size, facts.streakMayBeLonger ? "%d+" : "%d", facts.streakDays);
+}
+
 // "3 h 55 min, up 20 min"
 void formatWeek(char* const out, const size_t size, const readingFacts::Summary& facts) {
   char week[32];
@@ -316,10 +323,6 @@ void formatWeek(char* const out, const size_t size, const readingFacts::Summary&
   char difference[32];
   factText::duration(difference, sizeof(difference), static_cast<uint32_t>(std::abs(change)));
   snprintf(out, size, change > 0 ? tr(STR_SLEEP_WEEK_UP) : tr(STR_SLEEP_WEEK_DOWN), week, difference);
-}
-
-void formatTimeLeft(char* const out, const size_t size, const uint32_t seconds) {
-  factText::duration(out, size, std::max<uint32_t>(300, (seconds + 150) / 300 * 300));
 }
 
 void drawHeader(const Canvas& canvas, const Story& story, const char* title) {
@@ -396,7 +399,7 @@ void drawTv(const Canvas& canvas, const Story& story) {
     canvas.centered(TEXT_FONT, CENTER, y, line.c_str());
     y += 24;
   }
-  if (story.fact == Fact::None) return;
+  if (story.fact == Fact::None && facts.weekSeconds == 0) return;
 
   // Up to three rows with a label and one or two facts.
   constexpr int ROWS_Y = 569;
@@ -411,27 +414,32 @@ void drawTv(const Canvas& canvas, const Story& story) {
   };
   char first[48] = "";
   char second[48] = "";
-  if (story.bookKnown && facts.bookSittings > 1) {
-    factText::duration(first, sizeof(first), facts.bookSeconds);
+  if (facts.bookSeconds > 0) factText::duration(first, sizeof(first), facts.bookSeconds);
+  if (facts.bookSittings > 1) {
     snprintf(second, sizeof(second), tr(STR_SLEEP_SITTINGS_COUNT), facts.bookSittings);
   }
   row(tr(STR_SLEEP_SO_FAR), first, second);
   first[0] = second[0] = '\0';
-  if (story.bookKnown && facts.secondsLeft > 0) {
+  if (facts.secondsLeft > 0) {
     char duration[32];
-    formatTimeLeft(duration, sizeof(duration), facts.secondsLeft);
+    factText::duration(duration, sizeof(duration), readingFacts::roundTimeLeft(facts.secondsLeft));
     snprintf(first, sizeof(first), tr(STR_SLEEP_ABOUT_TIME), duration);
     if (story.bookFinish.day > 0) formatDay(second, sizeof(second), story.bookFinish);
   }
   row(tr(STR_SLEEP_TIME_LEFT), first, second);
   first[0] = second[0] = '\0';
-  if (facts.has(Fact::FavouriteHour)) factText::hour(first, sizeof(first), facts.favouriteHour);
-  if (facts.streakDays > 1) {
-    snprintf(second, sizeof(second),
-             facts.streakMayBeLonger ? tr(STR_SLEEP_DAYS_IN_A_ROW_OR_MORE) : tr(STR_SLEEP_DAYS_IN_A_ROW),
-             facts.streakDays);
+  if (facts.has(Fact::FavouriteHour)) {
+    factText::hour(first, sizeof(first), facts.favouriteHour);
+    if (facts.streakDays > 1) {
+      snprintf(second, sizeof(second),
+               facts.streakMayBeLonger ? tr(STR_SLEEP_DAYS_IN_A_ROW_OR_MORE) : tr(STR_SLEEP_DAYS_IN_A_ROW),
+               facts.streakDays);
+    }
+    row(tr(STR_SLEEP_USUAL_TIME), first, second);
+  } else if (facts.streakDays > 1) {
+    formatStreak(second, sizeof(second), facts);
+    row(tr(STR_STATS_DAYS_IN_A_ROW), "", second);
   }
-  row(tr(STR_SLEEP_USUAL_TIME), first, second);
 
   if (story.today.day == 0) return;
   constexpr int WEEK_Y = 655;
@@ -545,7 +553,7 @@ void drawInstrument(const Canvas& canvas, const int center, const int top, const
 
 // Hours and minutes; only hours from ten on, where minutes neither fit nor matter.
 void drawDuration(const Canvas& canvas, const int center, const int top, const char* label, const int minutes) {
-  const int hours = std::min(999, minutes / 60);
+  const int hours = minutes < 600 ? minutes / 60 : std::min(999, (minutes + 30) / 60);
   if (hours == 0 || hours >= 10) {
     drawInstrument(canvas, center, top, label, hours == 0 ? minutes : hours,
                    hours == 0 ? tr(STR_SLEEP_MINUTES_UNIT) : tr(STR_SLEEP_HOURS_UNIT));
@@ -593,12 +601,12 @@ void drawSpace(const Canvas& canvas, const Story& story) {
   drawRocket(canvas, flightPath(rocket), flightPath(rocket + 0.01f));
   char date[48];
   canvas.text(LABEL_FONT, 88, 556, tr(STR_SLEEP_START), 1);
-  if (story.bookKnown && story.bookStart.day > 0) {
+  if (story.bookStart.day > 0) {
     formatDay(date, sizeof(date), story.bookStart);
     canvas.text(TEXT_FONT, 88, 577, date);
   }
   canvas.ending(LABEL_FONT, RIGHT, 526, tr(STR_SLEEP_FINISH), 1);
-  if (story.bookKnown && story.bookFinish.day > 0) {
+  if (story.bookFinish.day > 0) {
     char about[64];
     formatDay(date, sizeof(date), story.bookFinish);
     snprintf(about, sizeof(about), tr(STR_SLEEP_ABOUT), date);
@@ -612,16 +620,15 @@ void drawSpace(const Canvas& canvas, const Story& story) {
   canvas.frame(LEFT + 5, TOP + 5, RIGHT - LEFT - 10, 162, 1, 8);
   for (const int x : {185, 342}) canvas.rect(x, TOP + 5, 1, 162);
   canvas.rect(LEFT + 5, TOP + 86, RIGHT - LEFT - 10, 1);
-  const auto known = [&story](const int value) { return story.bookKnown ? value : 0; };
   drawInstrument(canvas, MIDDLE[0], TOP, tr(STR_SLEEP_READ), facts.bookPercent, "%");
   drawDuration(canvas, MIDDLE[1], TOP, tr(STR_SLEEP_TIME_LEFT_LABEL),
-               known(facts.secondsLeft > 0 ? std::max(5, static_cast<int>((facts.secondsLeft + 150) / 300 * 5)) : 0));
-  drawInstrument(canvas, MIDDLE[2], TOP, tr(STR_SLEEP_SPEED), known(std::min(99, (facts.speedBp + 50) / 100)),
+               facts.secondsLeft > 0 ? static_cast<int>(readingFacts::roundTimeLeft(facts.secondsLeft) / 60) : 0);
+  drawInstrument(canvas, MIDDLE[2], TOP, tr(STR_SLEEP_SPEED), std::min(99, (facts.speedBp + 50) / 100),
                  tr(STR_SLEEP_PER_HOUR));
-  drawDuration(canvas, MIDDLE[0], TOP + ROW, tr(STR_SLEEP_SO_FAR_LABEL),
-               known(static_cast<int>(facts.bookSeconds / 60)));
-  drawInstrument(canvas, MIDDLE[1], TOP + ROW, tr(STR_SLEEP_SITTINGS), known(facts.bookSittings), "");
-  drawInstrument(canvas, MIDDLE[2], TOP + ROW, tr(STR_SLEEP_DAYS_IN_A_ROW_LABEL), facts.streakDays, "");
+  drawDuration(canvas, MIDDLE[0], TOP + ROW, tr(STR_SLEEP_SO_FAR_LABEL), static_cast<int>(facts.bookSeconds / 60));
+  drawInstrument(canvas, MIDDLE[1], TOP + ROW, tr(STR_SLEEP_SITTINGS), facts.bookSittings, "");
+  drawInstrument(canvas, MIDDLE[2], TOP + ROW, tr(STR_SLEEP_DAYS_IN_A_ROW_LABEL), facts.streakDays,
+                 facts.streakMayBeLonger ? "+" : "");
 }
 
 // The dark part is black. The shape is the one seen from the northern half of the world.
@@ -698,7 +705,7 @@ void drawNewspaper(const Canvas& canvas, const Story& story) {
     paragraph(text);
   }
   if (facts.secondsLeft > 0) {
-    formatTimeLeft(duration, sizeof(duration), facts.secondsLeft);
+    factText::duration(duration, sizeof(duration), readingFacts::roundTimeLeft(facts.secondsLeft));
     const int length = facts.speedBp >= 50 ? snprintf(text, sizeof(text), tr(STR_SLEEP_NEWS_LEFT_AT_SPEED),
                                                       std::min(99, (facts.speedBp + 50) / 100), duration)
                                            : snprintf(text, sizeof(text), tr(STR_SLEEP_NEWS_LEFT), duration);
@@ -725,7 +732,7 @@ void drawNewspaper(const Canvas& canvas, const Story& story) {
       std::max<uint32_t>(HIGHEST * 60, *std::max_element(facts.daySeconds, std::end(facts.daySeconds)));
   for (int day = 0; day < 7; ++day) {
     const uint32_t seconds = facts.daySeconds[6 - day];
-    const int minutes = static_cast<int>((seconds + 30) / 60);
+    const int minutes = static_cast<int>(seconds / 60);
     const int x = LEFT + 1 + day * 40;
     const int height = minutes > 0 ? std::max(3, static_cast<int>(seconds * HIGHEST / most)) : 0;
     if (day == 6) {
@@ -756,7 +763,7 @@ void drawNewspaper(const Canvas& canvas, const Story& story) {
     y += 26;
   };
   if (facts.streakDays > 1) {
-    snprintf(part, sizeof(part), facts.streakMayBeLonger ? "%d+" : "%d", facts.streakDays);
+    formatStreak(part, sizeof(part), facts);
     row(tr(STR_STATS_DAYS_IN_A_ROW), part);
   }
   if (facts.has(Fact::FavouriteHour)) {
@@ -769,7 +776,7 @@ void drawNewspaper(const Canvas& canvas, const Story& story) {
   }
   if (facts.openBooks > 1) {
     snprintf(part, sizeof(part), tr(STR_SLEEP_FACT_BOOKS_TITLE), facts.openBooks);
-    row(tr(STR_SLEEP_ON_THE_GO), part);
+    row(tr(STR_SLEEP_FACT_BOOKS), part);
   }
   drawMoon(canvas, {340, INSIDE + 167}, 11, story.moon);
   canvas.text(TEXT_FONT, 360, INSIDE + 173, canvas.cut(TEXT_FONT, moonName(story.moon), RIGHT - 360).c_str());
@@ -791,7 +798,7 @@ bool canShow(const Scene scene, const Story& story) {
   if (story.title.empty()) return false;
   // Its page would be mostly empty.
   return scene != Scene::Newspaper ||
-         (story.bookKnown && story.today.day > 0 && (story.facts.bookSittings > 0 || story.facts.secondsLeft > 0));
+         (story.today.day > 0 && (story.facts.bookSittings > 0 || story.facts.secondsLeft > 0));
 }
 }  // namespace
 
@@ -815,15 +822,11 @@ Story talkingDog::prepare() {
     if (sessions) {
       auto recent = readingSessionLog::readRecent(sessions.get(), MAX_SESSIONS);
       facts = readingFacts::summarize(sessions.get(), recent.count, now, recent.complete);
-      lastPath = std::move(recent.lastPath);
+      // A newest session with a time in the future is not the one summarized.
+      if (recent.lastBook == facts.book) lastPath = std::move(recent.lastPath);
     } else {
       LOG_ERR("SLP", "OOM: reading sessions");
     }
-  }
-  // Marking a book as finished moves the position without a reading session.
-  if (facts.secondsLeft > 0) {
-    const int progress = loadBookProgress(lastPath);
-    if (progress < 0 || progress == 100) facts.remove(Fact::TimeLeft);
   }
   std::string path;
   for (const RecentBook& book : RECENT_BOOKS.getBooks()) {
@@ -834,11 +837,10 @@ Story talkingDog::prepare() {
     story.title = book.title.empty() ? book.path.substr(book.path.find_last_of('/') + 1) : book.title;
     story.author = book.author;
   }
-  story.bookKnown = !path.empty() && path == lastPath;
-  if (story.bookKnown) {
-    if (facts.bookStart > 0) story.bookStart = dateOf(facts.bookStart, local);
-    if (facts.finishDays > 0) story.bookFinish = dateOf(now + facts.finishDays * 86400LL, local);
-  }
+  // Only facts about the book shown.
+  if (path.empty() || path != lastPath) facts.clearBook();
+  if (facts.bookStart > 0) story.bookStart = dateOf(facts.bookStart, local);
+  if (facts.finishDays > 0) story.bookFinish = dateOf(now + facts.finishDays * 86400LL, local);
 
   constexpr int SCENES = static_cast<int>(Scene::Count);
   for (int i = 1; i <= SCENES; ++i) {

@@ -56,6 +56,17 @@ void Summary::remove(const Fact fact) {
   factCount = static_cast<uint8_t>(std::remove(facts, facts + factCount, fact) - facts);
 }
 
+void Summary::clearBook() {
+  remove(Fact::TimeLeft);
+  book = 0;
+  secondsLeft = 0;
+  speedBp = 0;
+  bookStart = 0;
+  bookSeconds = 0;
+  bookSittings = 0;
+  finishDays = 0;
+}
+
 bool Summary::has(const Fact fact) const { return std::find(facts, facts + factCount, fact) != facts + factCount; }
 
 Fact Summary::pick(const uint32_t random, const Fact last) const {
@@ -66,6 +77,8 @@ Fact Summary::pick(const uint32_t random, const Fact last) const {
   if (factCount == 1) return facts[0];
   return facts[(previous - facts + 1 + random % (factCount - 1)) % factCount];
 }
+
+uint32_t roundTimeLeft(const uint32_t seconds) { return std::max<uint32_t>(300, (seconds + 150) / 300 * 300); }
 
 Summary summarize(const Session* sessions, const size_t count, const int64_t now, const bool complete) {
   Summary out;
@@ -120,6 +133,14 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
     previousOfBook = &s;
   }
 
+  out.book = last->book;
+  // Less than a minute would show as nothing.
+  if (out.bookSeconds < 60) {
+    out.bookStart = 0;
+    out.bookSeconds = 0;
+    out.bookSittings = 0;
+  }
+
   uint32_t previousWeek = 0;
   for (int day = 0; day < 7; ++day) {
     out.daySeconds[day] = daySeconds[day];
@@ -131,7 +152,7 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   // The oldest day may be only partly read.
   const int64_t knownDays = complete ? INT64_MAX : oldestAge;
   out.streakMayBeLonger = out.streakDays > 0 && (day == DAYS || day >= knownDays);
-  if (knownDays < 7) out.weekSeconds = 0;
+  if (knownDays < 7 || out.weekSeconds < 60) out.weekSeconds = 0;
   if (knownDays >= 14) out.previousWeekSeconds = previousWeek;
   out.favouriteHour = static_cast<uint8_t>(std::max_element(hourSeconds, hourSeconds + 24) - hourSeconds);
   if (pace.known() && last->toBp < FINISHED_BP) {
