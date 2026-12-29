@@ -7,7 +7,6 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 - **Lower power use while reading (X3)**: the processor light-sleeps while a page is on screen and while the screen refreshes. It stays awake when WiFi, Bluetooth or USB is in use.
 - **Faster sleep screen (X3)**: the sleep image or book cover appears without a blank white screen first. Going to sleep from a book takes about 3 seconds instead of 6. X3s with the UC8279 screen keep CrossPoint's timing.
 - **Quicker, clearer power button (X3)**: a moon fills up while you hold Power to sleep, and turns into a sun when the X3 wakes. Let go early to cancel. Waking no longer waits for a full firmware check; that part needs the build below, installed over USB. X3s with the UC8279 screen do not show the pictures.
-- **Faster first screen after waking (X3)**: your page or Home is drawn over the sleep screen with a short refresh instead of a long flashing one. Custom sleep images and book covers still get the long one. X3s with the UC8279 screen keep CrossPoint's timing.
 - **Find in Book**: a reader menu item that searches the open EPUB for a word or phrase and jumps to a match.
 - **A sleep screen that talks**: the Chatty dog sleep screen shows the SofiPoint dog on TV with a fact about your recent reading, or in space with the progress through your book. The dog also replaces the logo on the start-up screen.
 - **Shorter reader menu**: the list menu keeps bookmarks, display options and the less used items in three groups, so there is less to scroll past.

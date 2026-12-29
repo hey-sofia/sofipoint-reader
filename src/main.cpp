@@ -1116,8 +1116,6 @@ void setup() {
           display.setInverted(SETTINGS.screenInverted != 0);
           display.setGlassFrame(display.getFrameBuffer());
         }
-      } else if (powerHint::useSleepScreenAsBaseline(renderer)) {
-        allowFastInitialReaderRefresh = true;
       } else {
         // With the fading fix the X3 wake refresh is not promoted to HALF, and
         // controller RAM is white; clean the retained sleep image on the first Home paint.

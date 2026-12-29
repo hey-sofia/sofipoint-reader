@@ -27,20 +27,15 @@ bool holdToWake(GfxRenderer& renderer);
 // Adds the picture on the panel to the framebuffer, to make that a true copy of the panel.
 void addToFrame(const GfxRenderer& renderer);
 
-// The sleep screen, so that the moon can be drawn over it and taken away, and so that the first
-// screen after a wake can start from it. Only for screens whose framebuffer matches the panel
-// exactly, so not for greys: a difference would leave traces.
+// The sleep screen, so that the moon can be drawn over it and taken away. Only for screens whose
+// framebuffer matches the panel, so not for greys.
 void saveSleepScreen(const GfxRenderer& renderer);
 void forgetSleepScreen();
 // Takes the picture away. False if no sleep screen was saved: all of it must be drawn again.
 bool restoreSleepScreen(GfxRenderer& renderer);
-// Tells the panel controller what the panel shows, so that the first screen after a wake does not
-// need the slow cleaning refresh. False if no sleep screen was saved.
-bool useSleepScreenAsBaseline(GfxRenderer& renderer);
 #else
 constexpr bool onScreen() { return false; }
 inline void saveSleepScreen(const GfxRenderer&) {}
 inline void forgetSleepScreen() {}
-inline bool useSleepScreenAsBaseline(GfxRenderer&) { return false; }
 #endif
 }  // namespace powerHint
