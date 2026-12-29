@@ -10,6 +10,7 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 - **A sleep screen that talks**: the Chatty dog sleep screen shows the SofiPoint dog on TV with a fact about your recent reading, or in space with the progress through your book. The dog also replaces the logo on the start-up screen.
 - **Mark as Finished**: a reader menu item that marks an EPUB as finished without paging to the end.
 - **Its own updates**: the on-device update check looks for SofiPoint releases, so it won't replace SofiPoint with CrossPoint.
+- **Stays awake on a computer (X3)**: auto-sleep waits for up to an hour without use while the X3 is connected to a computer that is on. It still sleeps as usual on a charger.
 
 ### Install SofiPoint
 
