@@ -29,9 +29,9 @@
 
 HalPowerManager powerManager;  // Singleton instance
 
-// GPIO13 controls the X4 battery latch and the X3 SD power rail on the C3
-// Xteink boards. Other boards use it for unrelated signals, including the
-// X4 Pro display chip select.
+// GPIO13 keeps the C3 Xteink boards running on battery, and powers the X3's SD
+// card. Other boards use it for unrelated signals, including the X4 Pro display
+// chip select.
 static constexpr gpio_num_t XTEINK_C3_GPIO13 = GPIO_NUM_13;
 
 void HalPowerManager::begin() {
@@ -97,7 +97,7 @@ void HalPowerManager::setPowerSaving(bool enabled) {
 
 #if FREEINK_DEVICE_X3
 bool HalPowerManager::lightSleepAllowed(const HalGPIO& gpio) const {
-  // X3 only: on the X4, GPIO13 is the battery latch, and holding it froze the device when USB was plugged in.
+  // X3 only: holding GPIO13 froze the X4 when USB was plugged in.
   return gpio.deviceIsX3() && !radioActive.load() && WiFi.getMode() == WIFI_MODE_NULL && !gpio.usbBlocksLightSleep();
 }
 
@@ -110,8 +110,9 @@ bool HalPowerManager::lightSleepSlice(const unsigned long ms, const int8_t busyP
   if (busyPin >= 0) gpio_wakeup_enable(busy, busyLevel == HIGH ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL);
   esp_sleep_enable_gpio_wakeup();
 
-  // ESP-IDF pulls the unused flash pad GPIO13 low on sleep entry, which would cut the SD card's
-  // power with files open. The hold stays on while running; startDeepSleep() releases it.
+  // ESP-IDF pulls the unused flash pad GPIO13 low on sleep entry, which would switch the X3 off on
+  // battery and cut the SD card's power. Hold it before every sleep: SDCardManager::begin() releases
+  // the hold. It stays on while running; startDeepSleep() releases it.
   gpio_set_level(XTEINK_C3_GPIO13, 1);
   gpio_set_direction(XTEINK_C3_GPIO13, GPIO_MODE_OUTPUT);
   gpio_hold_en(XTEINK_C3_GPIO13);
