@@ -8,6 +8,7 @@
 #include <HalStorage.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <Txt.h>
 #include <Xtc.h>
 
 #include "components/UITheme.h"
@@ -24,18 +25,24 @@ bool isImage(const std::string& path) {
 constexpr uint32_t MIN_FREE_HEAP = 60 * 1024;
 constexpr uint32_t MIN_FREE_BLOCK = 40 * 1024;
 
-// Runs make() once per book. The marker is left by a failure, and by a reset on the way.
+constexpr size_t MAX_TRIES = 3;
+
+// Runs make() until it succeeds, at most MAX_TRIES times per book: a cover may be unusable, or may
+// only have met a shortage. The marker holds a byte for each try, resets on the way included.
 template <typename Book, typename Make>
-void makeOnce(const Book& book, const std::string& image, Make make) {
-  const std::string marker = image + ".failed";
-  if (Storage.exists(image.c_str()) || Storage.exists(marker.c_str())) return;
+void tryToMake(const Book& book, const std::string& image, Make make) {
+  if (Storage.exists(image.c_str())) return;
+  LOG_DBG("CVR", "Making a cover: %u free, %u in one block", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   if (ESP.getFreeHeap() < MIN_FREE_HEAP || ESP.getMaxAllocHeap() < MIN_FREE_BLOCK) {
-    LOG_ERR("CVR", "Too little memory for a cover: %u free, %u in one block", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+    LOG_ERR("CVR", "Too little memory for a cover");
     return;
   }
   book.setupCacheDir();
+  const std::string marker = image + ".tries";
   {
-    const HalFile file = Storage.open(marker.c_str(), O_WRONLY | O_CREAT);
+    HalFile file = Storage.open(marker.c_str(), O_RDWR | O_CREAT | O_APPEND);
+    if (file && file.size() >= MAX_TRIES) return;
+    if (file) file.write("x", 1);
   }
   if (make()) Storage.remove(marker.c_str());
 }
@@ -45,13 +52,15 @@ std::string bookCover::prepare(const std::string& bookPath, const int height) {
   const int pixels = UITheme::coverThumbPixels(height);
   std::string image;
   if (FsHelpers::hasReflowableBookExtension(bookPath)) {
+    // Looked for each time, so that a picture added later is found.
+    if (Txt::isTxtOrMd(bookPath) && Txt::findCompanionCoverImage(bookPath).empty()) return {};
     const auto epub = makeUniqueNoThrow<Epub>(bookPath, "/.crosspoint");
     if (!epub) {
       LOG_ERR("CVR", "OOM: book for cover");
       return {};
     }
     image = epub->getThumbBmpPath(pixels);
-    makeOnce(*epub, image, [&] { return epub->generateThumbBmpFromSource(pixels); });
+    tryToMake(*epub, image, [&] { return epub->generateThumbBmpFromSource(pixels); });
   } else if (FsHelpers::hasXtcExtension(bookPath)) {
     const auto xtc = makeUniqueNoThrow<Xtc>(bookPath, "/.crosspoint");
     if (!xtc) {
@@ -59,7 +68,7 @@ std::string bookCover::prepare(const std::string& bookPath, const int height) {
       return {};
     }
     image = xtc->getThumbBmpPath(pixels);
-    makeOnce(*xtc, image, [&] { return xtc->load() && xtc->generateThumbBmp(pixels); });
+    tryToMake(*xtc, image, [&] { return xtc->load() && xtc->generateThumbBmp(pixels); });
   }
   if (image.empty() || !isImage(image)) return {};
   return image;

@@ -8,7 +8,7 @@ class GfxRenderer;
 namespace bookCover {
 
 // Makes the cover at this height, as drawn, unless the book's cache already has it. That can take
-// seconds. A cover that could not be made is not tried again.
+// seconds. Gives up on a cover after a few failed tries.
 // Returns the path of the image, empty when the book has none.
 std::string prepare(const std::string& bookPath, int height);
 // Fills the slot, cutting off what does not fit. Returns false when the image cannot be read

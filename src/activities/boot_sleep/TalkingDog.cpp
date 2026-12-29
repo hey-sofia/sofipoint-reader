@@ -860,7 +860,8 @@ Story talkingDog::prepare() {
   if (!path.empty()) {
     [[maybe_unused]] const unsigned long coverStarted = millis();
     story.cover = bookCover::prepare(path, COVER_HEIGHT);
-    LOG_DBG("SLP", "Cover in %lu ms", millis() - coverStarted);
+    LOG_DBG("SLP", "Cover in %lu ms, %u bytes of stack never used", millis() - coverStarted,
+            static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   }
   return story;
 }
