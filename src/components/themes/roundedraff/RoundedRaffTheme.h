@@ -39,7 +39,7 @@ constexpr ThemeMetrics values = {.batteryWidth = 15,
                                  // battery strip above and keeps padding below.
                                  .homeTopPadding = 80,
                                  // Smaller cover tile so the home menu sits higher (fits 5 items
-                                 // without overlap); shrunk by the homeTopPadding growth above so
+                                 // at full height); shrunk by the homeTopPadding growth above so
                                  // the menu keeps its position.
                                  .homeCoverHeight = 300,
                                  .homeCoverTileHeight = 325,
@@ -90,7 +90,7 @@ class RoundedRaffTheme : public BaseTheme {
   void drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
                            int selectorIndex, bool& coverRendered, bool& coverBufferStored, bool& bufferRestored,
                            std::function<bool()> storeCoverBuffer, int) const override;
-  int getMenuRowHeight(const GfxRenderer& renderer) const override;
+  int getMenuRowHeight(const GfxRenderer& renderer, int top, int count) const override;
   void drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                       const std::function<std::string(int index)>& buttonLabel,
                       const std::function<UIIcon(int index)>& rowIcon) const override;

@@ -117,7 +117,9 @@ Upon turning the device on for the first time, you will be placed on the **[Home
 
 ### 3.1 Home Screen
 
-The Home screen is the main entry point to the firmware. From here you can navigate to **[Reading Mode](#4-reading-mode)** with the most recently read book, **[Browse Files](#33-browse-files-screen)**, the **[Library](#34-library-screen)**, **[File Transfer](#35-file-transfer-screen)**, or **[Settings](#36-settings)**.
+The Home screen is the main entry point to the firmware. From here you can navigate to **[Reading Mode](#4-reading-mode)** with the most recently read book, **[Browse Files](#33-browse-files-screen)**, the **[Library](#34-library-screen)**, **[File Transfer](#35-file-transfer-screen)**, **Reading Stats**, or **[Settings](#36-settings)**.
+
+**Reading Stats** shows your reading time for each of the last 7 days, and how it compares with the 7 days before. Use **Earlier** and **Later** to see other weeks. On a touch device, swipe right for earlier and left for later. It goes back through about the last 200 reading sessions, and up to 26 weeks. Below the last 7 days are a few facts about your recent reading. Each one appears when the device has enough history for it. The device records your reading only when its clock is set.
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 

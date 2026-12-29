@@ -5,7 +5,7 @@
 
 #include "ReadingPace.h"
 
-// Facts about recent reading for the sleep screen, worked out from the reading session log.
+// Facts about recent reading for the sleep screen and the reading stats, worked out from the reading session log.
 namespace readingFacts {
 
 struct Session {
@@ -47,6 +47,20 @@ struct Summary {
 // Sessions in log order. Those dated after `now` came from a wrong clock and are ignored. Without
 // the complete history, facts that look back past the oldest session are left out.
 Summary summarize(const Session* sessions, size_t count, int64_t now, bool complete = true);
+
+// Reading time by day, for the weeks that the sessions cover from start to end.
+struct Days {
+  static constexpr int COUNT = 26 * 7;
+  uint32_t seconds[COUNT] = {};  // today first
+  int64_t today = 0;             // days since 1970, local time
+  int weeks = 0;                 // blocks of 7 days with known totals, 0 without sessions
+
+  // Rounded, so that a week adds up to what its days show.
+  int minutes(int day) const { return static_cast<int>((seconds[day] + 30) / 60); }
+  int weekMinutes(int week) const;
+};
+// Adds the sessions to `out`, which must be new; too big to return on a task stack. For the rest, see summarize().
+void countDays(Days& out, const Session* sessions, size_t count, int64_t now, bool complete = true);
 
 // Speed in one book from its logged sessions; none without at least two. Reorders `sessions`.
 readingPace::Pace bookPace(Session* sessions, size_t count, uint32_t book);

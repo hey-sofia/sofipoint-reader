@@ -25,6 +25,8 @@
 #include "book_96.h"
 #include "bookmark.h"
 #include "bookmark_96.h"
+#include "chart.h"
+#include "chart_96.h"
 #include "cover.h"
 #include "cover_96.h"
 #include "folder.h"
@@ -67,6 +69,7 @@ static const GfxRenderer::HiResIcon kHiResIcons[] = {
     {BlocksIcon, Blocks_96Icon, 32, 96},
     {BookIcon, Book_96Icon, 32, 96},
     {BookmarkIcon, Bookmark_96Icon, 32, 96},
+    {ChartIcon, Chart_96Icon, 32, 96},
     {CoverIcon, Cover_96Icon, 32, 96},
     {FolderIcon, Folder_96Icon, 32, 96},
     {HotspotIcon, Hotspot_96Icon, 32, 96},

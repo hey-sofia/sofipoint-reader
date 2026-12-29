@@ -21,37 +21,24 @@
 #include <string>
 #include <utility>
 
-#include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "RecentBooksStore.h"
 #include "fontIds.h"
 #include "images/ChattyDogArt.h"
 #include "sync/ReadingSessionLog.h"
 #include "util/BookProgress.h"
+#include "util/FactText.h"
 
 namespace {
-void formatDuration(char* out, const size_t size, const uint32_t seconds) {
-  const int minutes = static_cast<int>(seconds / 60);
-  if (minutes < 60) {
-    snprintf(out, size, tr(STR_DURATION_MINUTES), minutes);
-  } else {
-    snprintf(out, size, tr(STR_DURATION_HOURS_MINUTES), minutes / 60, minutes % 60);
-  }
-}
-
 // Writes the headline and returns the sentence under it.
 const char* describeFact(const readingFacts::Fact fact, const readingFacts::Summary& facts, char* headline,
                          const size_t size) {
   switch (fact) {
     case readingFacts::Fact::LongestSitting:
-      formatDuration(headline, size, facts.longestSeconds);
+      factText::duration(headline, size, facts.longestSeconds);
       return tr(STR_SLEEP_FACT_LONGEST);
     case readingFacts::Fact::FavouriteHour:
-      if (SETTINGS.clockFormat == 1) {
-        snprintf(headline, size, "%d %s", (facts.favouriteHour + 11) % 12 + 1, facts.favouriteHour < 12 ? "AM" : "PM");
-      } else {
-        snprintf(headline, size, "%02d:00", facts.favouriteHour);
-      }
+      factText::hour(headline, size, facts.favouriteHour);
       return tr(STR_SLEEP_FACT_HOUR);
     case readingFacts::Fact::TimeLeft: {
       const int minutes = static_cast<int>(facts.secondsLeft / 60);
@@ -63,7 +50,7 @@ const char* describeFact(const readingFacts::Fact fact, const readingFacts::Summ
       return tr(STR_SLEEP_FACT_LEFT);
     }
     case readingFacts::Fact::BetterWeek:
-      formatDuration(headline, size, facts.weekSeconds);
+      factText::duration(headline, size, facts.weekSeconds);
       return tr(STR_SLEEP_FACT_WEEK);
     case readingFacts::Fact::Streak:
       snprintf(headline, size,
@@ -233,16 +220,6 @@ class Canvas {
   const int top;
 };
 
-// Copies the n-th of the words in a translated list such as "JAN FEB MAR".
-void copyWord(char* out, const size_t size, const char* words, int n) {
-  while (n > 0 && *words) {
-    if (*words++ == ' ') --n;
-  }
-  const size_t length = std::min(strcspn(words, " "), size - 1);
-  memcpy(out, words, length);
-  out[length] = '\0';
-}
-
 constexpr int digitWidth(const int height) { return height * 27 / 50; }
 constexpr int digitAdvance(const int height) { return digitWidth(height) + height / 4; }
 int digitsWidth(const char* digits, const int height) {
@@ -348,7 +325,7 @@ void drawBroadcast(const Canvas& canvas, const Story& story) {
     }
     if (story.weekday >= 0) {
       char name[12];
-      copyWord(name, sizeof(name), tr(STR_SLEEP_WEEKDAYS), (story.weekday + 1 + day) % 7);
+      factText::nthWord(name, sizeof(name), tr(STR_SLEEP_WEEKDAYS), (story.weekday + 1 + day) % 7);
       canvas.centered(LABEL_FONT, x + 26, 767, name);
     }
   }
@@ -422,8 +399,8 @@ void drawMission(const Canvas& canvas, const Story& story) {
     char weekday[16];
     char month[16];
     char date[40];
-    copyWord(weekday, sizeof(weekday), tr(STR_SLEEP_DATE_WEEKDAYS), story.weekday);
-    copyWord(month, sizeof(month), tr(STR_SLEEP_DATE_MONTHS), story.month);
+    factText::nthWord(weekday, sizeof(weekday), tr(STR_SLEEP_DATE_WEEKDAYS), story.weekday);
+    factText::nthWord(month, sizeof(month), tr(STR_SLEEP_DATE_MONTHS), story.month);
     snprintf(date, sizeof(date), "%s %d %s", weekday, story.monthDay, month);
     canvas.text(LABEL_FONT, RIGHT - canvas.textWidth(LABEL_FONT, date, 2), 33, date, 2);
   }
