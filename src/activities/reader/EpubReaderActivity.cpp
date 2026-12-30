@@ -1174,6 +1174,9 @@ void EpubReaderActivity::loop() {
     readerSession.noteTurn(forward, succeeded);
     queuedTurnTouch = succeeded && pendingManualTurnTouch;
     pendingManualTurnTouch = false;
+#if FREEINK_DEVICE_X3
+    graysSkipped = false;
+#endif
     requestUpdate();
     // Held turns follow the render that finds where the chapter ends; a run
     // that crossed into another chapter resumes once that chapter has loaded.
@@ -1183,13 +1186,21 @@ void EpubReaderActivity::loop() {
   if (pendingManualTurn != 0 && !turnGuardActive) {
     RenderLock lock(RenderLock::Mode::Try);
     turnGuardActive = !lock.ownsLock();
-    if (!turnGuardActive && drainQueuedTurns(pendingManualTurn, section != nullptr, millis() - lastPageTurnTime,
-                                             applyQueuedTurns) == QueuedTurnsPass::Done) {
+    int8_t pending = pendingManualTurn;
+    const bool drained = !turnGuardActive && drainQueuedTurns(pending, section != nullptr, millis() - lastPageTurnTime,
+                                                              applyQueuedTurns) == QueuedTurnsPass::Done;
+    pendingManualTurn = pending;
+    if (drained) {
       lock.unlock();
       if (queuedTurnTouch) haptic_feedback::touchAction();
       return;
     }
   }
+
+#if FREEINK_DEVICE_X3
+  // The turns cancelled each other out, so this page stays after all.
+  if (pendingManualTurn == 0 && !turnGuardActive && graysSkipped.exchange(false)) requestUpdate();
+#endif
 
   auto [prevTriggered, nextTriggered, fromTilt] = ReaderUtils::detectPageTurn(mappedInput);
   prevTriggered = prevTriggered || touch.prev;
@@ -2529,6 +2540,12 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   const bool combinedGrayscaleBase = tiledGrayscale && (!pageHasImages || BoardConfig::isEegoA4()) &&
                                      grayscale.base == HalDisplay::GrayscaleBase::Combined;
   const bool overlapRefresh = tiledGrayscale && grayscale.asyncBase && !pageHasImages;
+#if FREEINK_DEVICE_X3
+  graysSkipped = false;
+#endif
+  // Decided once: grays drawn after a skipped preconditioning would come out wrong.
+  bool skippingGrays = false;
+  const auto skipGrays = [&] { return skippingGrays = skippingGrays || graysNotNeeded(); };
   auto renderGrayscalePass = [&]() {
     // A4 gray planes replace the full page, including its clipping highlights.
     if (BoardConfig::isEegoA4()) drawClippingHighlights(*page, fontId, orientedMarginTop, orientedMarginLeft);
@@ -2584,7 +2601,7 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
       // A cleanup refresh settles X3 correctly only when its grayscale
       // preconditioning waveform runs before the gray planes are written.
       renderer.displayBuffer(HalDisplay::HALF_REFRESH);
-      renderer.preconditionGrayscale();
+      if (!skipGrays()) renderer.preconditionGrayscale();
       pagesUntilFullRefresh = SETTINGS.getRefreshFrequency();
     } else if (overlapRefresh) {
       ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh, /*async=*/true);
@@ -2597,6 +2614,10 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   }
   const auto tDisplay = millis();
 
+  if (tiledGrayscale && skipGrays()) {
+    LOG_DBG("ERS", "Page render: grays skipped, display=%lums total=%lums", tDisplay - tBwRender, tDisplay - t0);
+    return;
+  }
   if (tiledGrayscale) {
     constexpr int STRIP_ROWS = 80;
     const int gh = renderer.getDisplayHeight();
@@ -2774,7 +2795,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         }
         const auto tGrayMsb = millis();
 
-        renderer.displayGrayBuffer();
+        // The cleanup below puts the page back in the controller either way.
+        if (!skipGrays()) renderer.displayGrayBuffer();
         renderer.setRenderMode(GfxRenderer::BW);
         const auto tGrayDisplay = millis();
 
@@ -2841,6 +2863,17 @@ bool EpubReaderActivity::ensurePrerenderBuffer(const size_t planeBytes) {
   pre.planeBytes = pre.bw ? planeBytes : 0;
   return static_cast<bool>(pre.bw);
 }
+
+#if FREEINK_DEVICE_X3
+bool EpubReaderActivity::graysNotNeeded() {
+  // Tried on this panel only. Its grays are a pass of their own over a finished page.
+  if (!gpio.deviceIsX3() || display.getController() != HalDisplay::Controller::UC8253) return false;
+  if (activityManager.skipForSleepHint()) return true;
+  if (pendingManualTurn == 0) return false;
+  graysSkipped = true;
+  return true;
+}
+#endif
 
 // Runs while the page-turn waveform drives the panel (see HalDisplay::displayGrayBuffer()),
 // so it draws only into PSRAM buffers and never touches the display. lsb and msb are the

@@ -43,8 +43,15 @@ class EpubReaderActivity final : public ReaderActivity {
   std::optional<uint32_t> pendingOffsetJump;
   unsigned long lastPageTurnTime = 0UL;
   unsigned long pageTurnDuration = 0UL;
-  int8_t pendingManualTurn = 0;
+  std::atomic<int8_t> pendingManualTurn{0};  // the render task looks for waiting turns
   bool pendingManualTurnTouch = false;
+  // Whether a press waits that makes the gray pass of this page pointless.
+#if FREEINK_DEVICE_X3
+  bool graysNotNeeded();
+  std::atomic<bool> graysSkipped{false};  // for a waiting turn
+#else
+  static constexpr bool graysNotNeeded() { return false; }
+#endif
   bool pendingPercentJump = false;
   float pendingSpineProgress = 0.0f;
   bool pendingScreenshot = false;
