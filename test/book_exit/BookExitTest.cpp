@@ -22,3 +22,17 @@ TEST(BookExit, ABookOpenedFromItsFolderKeepsAWayHome) {
     EXPECT_EQ(bookExitFor(true, swapped, BookOrigin::FileBrowser), BookExit::Home);
   }
 }
+
+TEST(BookExit, AShortPressReturnsFromALinkAndAHoldFromAJump) {
+  EXPECT_TRUE(returnsToSavedPage(BackPress::Short, /*fromLink=*/true));
+  EXPECT_FALSE(returnsToSavedPage(BackPress::Long, /*fromLink=*/true));
+  EXPECT_FALSE(returnsToSavedPage(BackPress::Short, /*fromLink=*/false));
+  EXPECT_TRUE(returnsToSavedPage(BackPress::Long, /*fromLink=*/false));
+}
+
+TEST(BookExit, TheBackGestureReturnsFromBoth) {
+  for (const bool fromLink : {false, true}) {
+    EXPECT_TRUE(returnsToSavedPage(BackPress::Gesture, fromLink));
+    EXPECT_FALSE(returnsToSavedPage(BackPress::None, fromLink));
+  }
+}

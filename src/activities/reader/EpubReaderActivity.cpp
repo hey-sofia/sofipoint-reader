@@ -1121,13 +1121,14 @@ void EpubReaderActivity::loop() {
     return;  // no build step before the menu shows
   }
 
-  if (footnoteDepth > 0 && mappedInput.wasReleased(MappedInputManager::Button::Back) &&
-      mappedInput.getHeldTime() < ReaderUtils::GO_BACK_OR_HOME_MS) {
+  const BackPress backPress = ReaderUtils::readBackPress(mappedInput);
+  if (footnoteDepth > 0 && returnsToSavedPage(backPress, canReturnFromLink())) {
+    automaticPageTurnActive = false;  // a hold gets here without the release that stops it
     restoreSavedPosition();
     return;
   }
 
-  if (handleBackNavigation()) {
+  if (ReaderUtils::handleBackNavigation(mappedInput, activityManager, bookPath.c_str(), backPress)) {
     return;
   }
 
@@ -1408,7 +1409,7 @@ void EpubReaderActivity::openBookmarks(const bool reopenMenuOnCancel) {
 bool EpubReaderActivity::onTapZoneAction(const tap_zones::Action action) {
   switch (action) {
     case tap_zones::Action::Back:
-      if (footnoteDepth > 0) {
+      if (canReturnFromLink()) {
         haptic_feedback::touchAction();
         restoreSavedPosition();
         return true;

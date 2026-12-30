@@ -216,10 +216,24 @@ inline void leaveBook(ActivityManager& activityManager, const char* filePath, co
   }
 }
 
+// Reads Back for this loop pass. Call it once per pass: a long press is reported only once, and the
+// held time keeps running between calls.
+inline BackPress readBackPress(const MappedInputManager& mappedInput) {
+  if (mappedInput.wasBackGesture()) return BackPress::Gesture;
+  const bool isBackSharedWithPower = (BoardConfig::ACTIVE.input.back == BoardConfig::ACTIVE.input.power &&
+                                      BoardConfig::ACTIVE.input.back != BoardConfig::PIN_UNASSIGNED);
+  if (!isBackSharedWithPower && mappedInput.wasLongPressed(MappedInputManager::Button::Back, GO_BACK_OR_HOME_MS)) {
+    return BackPress::Long;
+  }
+  if (!mappedInput.wasReleased(MappedInputManager::Button::Back)) return BackPress::None;
+  if (mappedInput.getHeldTime() < GO_BACK_OR_HOME_MS) return BackPress::Short;
+  return isBackSharedWithPower ? BackPress::None : BackPress::Long;
+}
+
 // Returns true if the back button was consumed (caller should return).
 // bookExitFor() decides where a short and a long press (>= GO_BACK_OR_HOME_MS) go.
 inline bool handleBackNavigation(const MappedInputManager& mappedInput, ActivityManager& activityManager,
-                                 const char* filePath) {
+                                 const char* filePath, const BackPress press) {
   if (mappedInput.homeButtonAction() == HomeButtonAction::FileBrowser) {
     activityManager.goToFileBrowser(filePath);
     return true;
@@ -231,19 +245,13 @@ inline bool handleBackNavigation(const MappedInputManager& mappedInput, Activity
   // available in menus and other activities; only this reader-surface handler
   // ignores them. Physical Back buttons are unaffected: isPressed() is
   // button-only, and this guard skips just the gesture's own release frame.
-  if (mappedInput.wasBackGesture()) {
+  if (press == BackPress::Gesture) {
     return false;
   }
 
-  const bool isBackSharedWithPower = (BoardConfig::ACTIVE.input.back == BoardConfig::ACTIVE.input.power &&
-                                      BoardConfig::ACTIVE.input.back != BoardConfig::PIN_UNASSIGNED);
-  const bool backTriggered =
-      (!isBackSharedWithPower && mappedInput.wasLongPressed(MappedInputManager::Button::Back, GO_BACK_OR_HOME_MS)) ||
-      (mappedInput.wasReleased(MappedInputManager::Button::Back) &&
-       (!isBackSharedWithPower || mappedInput.getHeldTime() < GO_BACK_OR_HOME_MS));
-  if (!backTriggered) return false;
+  if (press == BackPress::None) return false;
 
-  leaveBook(activityManager, filePath, mappedInput.getHeldTime() >= GO_BACK_OR_HOME_MS);
+  leaveBook(activityManager, filePath, press == BackPress::Long);
   return true;
 }
 

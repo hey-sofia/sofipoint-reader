@@ -172,7 +172,7 @@ class EpubReaderActivity final : public ReaderActivity {
   void saveLinkStack() const;
   void pushSavedPosition(bool fromLink);  // needs the RenderLock
   bool canReturnFromLink() const { return footnoteDepth > 0 && savedPositions[footnoteDepth - 1].fromLink; }
-  // Someone who reads on after a jump has settled there: Back then leaves the book again.
+  // Someone who reads on after a jump has settled there: holding Back then leaves the book again.
   static constexpr uint8_t TURNS_TO_SETTLE = 10;
   uint8_t turnsSinceJump = 0;
   void noteTurnAfterJump();
