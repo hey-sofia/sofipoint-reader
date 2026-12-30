@@ -185,7 +185,8 @@ void ReaderActivity::flushReaderSession() {
 }
 
 bool ReaderActivity::handleBackNavigation() {
-  return ReaderUtils::handleBackNavigation(mappedInput, activityManager, bookPath.c_str());
+  return ReaderUtils::handleBackNavigation(mappedInput, activityManager, bookPath.c_str(),
+                                           ReaderUtils::readBackPress(mappedInput));
 }
 
 bool ReaderActivity::handleEndOfBookReached() {

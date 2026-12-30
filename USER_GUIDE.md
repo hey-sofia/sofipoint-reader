@@ -754,7 +754,7 @@ On the **Xteink X3**, the gyroscope can be used to turn pages by tilting the dev
 
 Internal EPUB links include chapter links, cross-references, and footnotes. Tap a link on a touchscreen device, or choose "Links and Footnotes" from the Reader Menu to select a link. Press Back to return to the previous location.
 
-If the device sleeps or you close the book after following a link or jumping, the book reopens on the page you were viewing. Back still returns you to where you were before. The reader keeps the three most recent return positions, counting jumps to a chapter, percentage, search result, bookmark or clipping.
+If the device sleeps or you close the book after following a link or jumping, the book reopens on the page you were viewing. You can still go back to where you were before: press **Back** after a link, or hold it after a jump. The reader keeps the three most recent return positions, counting jumps to a chapter, percentage, search result, bookmark or clipping.
 
 ### Dictionary Lookup
 
@@ -767,7 +767,7 @@ See [docs/dictionary.md](docs/dictionary.md) for supported formats, setup, and w
 * **Return to where you opened the book:** Press the **Back** button to close the book and return to **[Home](#31-home-screen)**, the Library or the folder you opened it from.
 * **Return to Browse Files:** Press and hold the **Back** button to close the book and open its folder in the **[Browse Files](#33-browse-files-screen)** screen. If you opened the book from that folder, holding **Back** goes to **Home** instead.
 * **Swap the two:** **Settings → Controls → Front buttons → Short Back to File Browser** makes a short press open the folder and a long press return to where you opened the book. It makes no difference for a book opened from its folder.
-* **Return from a jump (EPUB):** After you jump to a chapter, percentage, search result, bookmark or clipping, press **Back** to return to the page you were on. Once you have turned 10 pages from there, that return is dropped and **Back** closes the book again, unless you still have a link to return from.
+* **Return from a jump (EPUB):** After you jump to a chapter, percentage, search result, bookmark or clipping, hold **Back** for one second to return to the page you were on. On a touchscreen device, swipe right from the left edge instead. A short press closes the book and keeps your new place. Once you have turned 10 pages from there, the old page is forgotten and holding **Back** works as usual again.
 * **Reader Menu:** Press **Confirm** to open the **[Reader Menu](#5-reader-menu)**, which includes chapter navigation, reading options, and more.
 * **Long-press Confirm (configurable):** Holding **Confirm** runs the function chosen by the **Menu long press** setting in **[Controls Settings](#363-controls)** — including bookmarks, KOReader Sync, dictionary lookup, or clipping selection. A short press always opens the Reader Menu.
 
@@ -831,7 +831,7 @@ Press **Back** on the first screen to close the menu and return to your current 
 Accessible by selecting **Chapters** from the Reader Menu.
 
 1. Use **Left** (or **Side Up**), or **Right** (or **Side Down**) to highlight the desired chapter.
-2. Press **Confirm** to jump to that chapter. In an EPUB, press **Back** afterwards to return to the page you were on.
+2. Press **Confirm** to jump to that chapter. In an EPUB, hold **Back** for one second afterwards to return to the page you were on.
 3. *Alternatively, press **Back** to cancel and return to your current page.*
 
 ---
