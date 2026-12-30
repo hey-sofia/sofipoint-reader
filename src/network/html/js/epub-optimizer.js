@@ -315,8 +315,9 @@ function collectFontPaths(zip, opfContent, opfPath) {
 
 // BookFontSystem.cpp MAX_FONT_BYTES: the device skips larger font files.
 const MAX_DEVICE_FONT_BYTES = 4 * 1024 * 1024;
-const FONT_FACE_PREFIX_REGEX = /^@font-face(?:\s|\/\*[\s\S]*?\*\/)*\{/i;
-const FONT_FACE_REGEX = /@font-face(?:\s|\/\*[\s\S]*?\*\/)*\{[^{}]*\}/gi;
+// Comments are matched in only one way, so a malformed rule cannot make the search take forever.
+const FONT_FACE_PREFIX_REGEX = /^@font-face(?:\s|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/)*\{/i;
+const FONT_FACE_REGEX = /@font-face(?:\s|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/)*\{[^{}]*\}/gi;
 const CSS_COMMENT_REGEX = /\/\*[\s\S]*?\*\//g;
 const CSS_URL_REGEX = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")]*))\s*\)/gi;
 // CssParser StackBuffer::CAPACITY: the device skips longer @font-face bodies.
@@ -1300,7 +1301,7 @@ async function convertEpubFile(file, progressCallback) {
   // Initialize logging
   clearLog();
   showLog();
-  log(`<strong>${file.name}</strong> <span class="log-detail">(${formatBytes(originalSize)})</span>`, '', 'INFO');
+  log(`<strong>${escapeHtml(file.name)}</strong> <span class="log-detail">(${formatBytes(originalSize)})</span>`, '', 'INFO');
   log(`Quality: ${JPEG_QUALITY}% | Overlap: ${OVERLAP_PERCENT}% | Rotation: ${HANDEDNESS === 'right' ? 'CW' : 'CCW'} | Grayscale: ${ENABLE_GRAYSCALE ? 'ON' : 'OFF'} | Auto-crop: ${ENABLE_AUTO_CROP ? 'ON' : 'OFF'}`, '', 'INFO');
 
   const zip = await JSZip.loadAsync(file);
@@ -1342,7 +1343,7 @@ async function convertEpubFile(file, progressCallback) {
       } catch (imageError) {
         // Log error but continue with original image
         console.error(`Failed to process image ${path}:`, imageError);
-        log(`Warning: Failed to process ${path.split('/').pop()}, using original`, 'warning', 'IMG-ERR');
+        log(`Warning: Failed to process ${escapeHtml(path.split('/').pop())}, using original`, 'warning', 'IMG-ERR');
 
         // Use original image data as fallback
         result = {
@@ -1437,14 +1438,14 @@ async function convertEpubFile(file, progressCallback) {
     const stripped = stripComments(t);
     if (stripped.count) {
       t = stripped.text;
-      logFix(`Comments (${stripped.count}, ${formatBytes(stripped.bytes)})`, xhtmlPath.split('/').pop());
+      logFix(`Comments (${stripped.count}, ${formatBytes(stripped.bytes)})`, escapeHtml(xhtmlPath.split('/').pop()));
     }
 
     const r = fixSvgCover(t);
-    if (r.fixed) { t = r.c; logFix('SVG cover', xhtmlPath.split('/').pop()); }
+    if (r.fixed) { t = r.c; logFix('SVG cover', escapeHtml(xhtmlPath.split('/').pop())); }
 
     const r2 = fixSvgWrappedImages(t);
-    if (r2.fixed) { t = r2.c; logFix(`SVG images (${r2.count})`, xhtmlPath.split('/').pop()); }
+    if (r2.fixed) { t = r2.c; logFix(`SVG images (${r2.count})`, escapeHtml(xhtmlPath.split('/').pop())); }
 
     // Use DOMParser for all img modifications: remove width/height and handle split images
     try {

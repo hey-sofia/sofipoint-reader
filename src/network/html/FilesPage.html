@@ -2204,8 +2204,8 @@
         item.title = `${img.width}×${img.height} - Cover image (locked)`;
         item.innerHTML = `
           <span class="image-state-badge cover-badge">${fileIcon('lock')}</span>
-          <img src="${img.dataUrl}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       } else if (isSeparator) {
         // Separator/ornament - locked, cannot be split
@@ -2213,8 +2213,8 @@
         item.title = `${img.width}×${img.height} - Separator (locked)`;
         item.innerHTML = `
           <span class="image-state-badge separator-badge">✦</span>
-          <img src="${img.dataUrl}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       } else {
         // All other images are selectable - all modes allowed
@@ -2271,8 +2271,8 @@
           <div class="image-preview-overlay">
             ${splitLinesHtml}
           </div>
-          <img src="${previewSrc}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${previewSrc}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       }
 
@@ -2928,7 +2928,7 @@ function getTimestamp() {
   return `[${mins}:${secs}]`;
 }
 
-// Main logging function
+// message is HTML: pass names and other outside text through escapeHtml().
 function log(message, type = '', tag = '') {
   const entry = document.createElement('div');
   entry.className = 'log-entry ' + type;
@@ -2978,7 +2978,7 @@ function logImage(name, origW, origH, origFormat, origSize, newW, newH, newSize,
     if (partsInfo && partsInfo.length > 0) {
       const baseName = name.replace(/\.[^.]+$/, '');
       partsDetail = partsInfo.map(p =>
-        `${baseName}${p.suffix}.jpg (${p.width}×${p.height}, ${formatBytes(p.size)})`
+        `${escapeHtml(baseName)}${p.suffix}.jpg (${p.width}×${p.height}, ${formatBytes(p.size)})`
       ).join(', ');
     }
     const savedInfo = saved > 0 ? `, <span style="color:var(--success-color)">-${savedPct}%</span>` : '';
@@ -2997,7 +2997,7 @@ function logImage(name, origW, origH, origFormat, origSize, newW, newH, newSize,
   }
 }
 
-// Log fix applied
+// Log fix applied. Like log(), it takes HTML.
 function logFix(type, detail) {
   conversionStats.fixes++;
   log(`${type}: <span class="log-detail">${detail}</span>`, 'success', 'FIX');
@@ -3009,10 +3009,10 @@ function logSkip(name, reason) {
   log(`${escapeHtml(name)} <span class="log-detail">(${reason})</span>`, '', 'SKIP');
 }
 
-// Log error
+// Log error, given as plain text
 function logError(message) {
   conversionStats.errors++;
-  log(message, 'error', 'ERROR');
+  log(escapeHtml(message), 'error', 'ERROR');
 }
 
 // Log summary table
