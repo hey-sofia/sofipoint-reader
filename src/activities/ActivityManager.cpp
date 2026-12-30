@@ -82,6 +82,11 @@ void ActivityManager::begin() {
                           renderTaskCore  // Keep long renders/cover decodes off CPU 0's idle watchdog when available
   );
   assert(renderTaskHandle != nullptr && "Failed to create render task");
+#if FREEINK_DEVICE_X3
+  if (gpio.deviceIsX3()) {
+    display.setSkipSettleHook([] { return activityManager.skipForSleepHint(/*cleaning=*/true); });
+  }
+#endif
 }
 
 void ActivityManager::renderTaskTrampoline(void* param) {
@@ -90,20 +95,36 @@ void ActivityManager::renderTaskTrampoline(void* param) {
 }
 
 void ActivityManager::renderTaskLoop() {
-  [[maybe_unused]] bool sleepHintWaits = false;
   while (true) {
     [[maybe_unused]] const uint32_t requests = ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 #if FREEINK_DEVICE_X3
+    bool onlyRedraw = false;
     if (const SleepHint hint = requestedSleepHint.exchange(SleepHint::None); hint != SleepHint::None) {
       const uint32_t hintRequests = sleepHintRequests.exchange(0);
       sleepHintWaits = hint == SleepHint::Show && !animateSleepHint();
-      if (hint == SleepHint::Hide) hideSleepHint();
-      if (requests <= hintRequests) continue;  // no update was requested as well
+      const bool redraw = hint == SleepHint::Hide && redrawAfterHint && !sleepHintsEnded;
+      if (hint == SleepHint::Hide && !redraw) hideSleepHint();
+      if (requests <= hintRequests) {  // no update was requested as well
+        if (!redraw) continue;
+        onlyRedraw = true;
+      }
     }
 #endif
     // Acquire the lock before reading currentActivity to avoid a TOCTOU race
     // where the main task deletes the activity between the null-check and render().
     RenderLock lock;
+#if FREEINK_DEVICE_X3
+    if (onlyRedraw && paintedVisit.load(std::memory_order_acquire) != screenVisit) {
+      // A new screen is opening. Its own first paint makes up for what was left out.
+      powerHint::setOnScreen(false);
+      continue;
+    }
+    // While the button is still held, the X3 may be about to sleep: leave the clean for later.
+    if (!sleepHintsEnded && !gpio.isPowerButtonPhysicallyPressed()) {
+      if (redrawAfterHint.exchange(false)) powerHint::setOnScreen(false);  // painted over now
+      if (cleanAfterHint.exchange(false)) renderer.promoteNextRefresh(HalDisplay::HALF_REFRESH);
+    }
+#endif
     if (currentActivity) {
       HalPowerManager::Lock powerLock;  // Ensure we don't go into low-power mode while rendering
       // Night mode is a global output polarity applied to every activity.
@@ -130,7 +151,7 @@ void ActivityManager::renderTaskLoop() {
       xTaskNotify(waiter, 1, eIncrement);
     }
 #if FREEINK_DEVICE_X3
-    if (sleepHintWaits) sleepHintWaits = !animateSleepHint();
+    if (sleepHintWaits.exchange(false)) sleepHintWaits = !animateSleepHint();
 #endif
   }
 }
@@ -148,6 +169,17 @@ bool ActivityManager::showSleepHint(const bool show) {
 bool ActivityManager::sleepHintFull() const {
   const uint32_t start = sleepHintStartMs;
   return start != 0 && millis() - start >= PowerButtonInput::HINT_HOLD_MS;
+}
+
+bool ActivityManager::skipForSleepHint(const bool cleaning) {
+  const SleepHint hint = requestedSleepHint;
+  const bool waiting = hint == SleepHint::Show || (hint == SleepHint::None && sleepHintWaits);
+  if (!waiting || sleepHintsEnded) return false;
+  // Quick Resume keeps this image on the panel while asleep, so it has to be finished.
+  if (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME) return false;
+  redrawAfterHint = true;
+  if (cleaning) cleanAfterHint = true;
+  return true;
 }
 
 bool ActivityManager::animateSleepHint() {

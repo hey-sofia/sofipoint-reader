@@ -128,6 +128,11 @@ class HalDisplay {
   bool supportsClearForRepaint() const { return einkDisplay.supportsClearForRepaint(); }
   void clearForRepaint() { einkDisplay.clearForRepaint(); }
 
+#if FREEINK_DEVICE_X3
+  // Asked by a cleaning refresh once its image shows: true leaves out its conditioning pass (UC8253).
+  void setSkipSettleHook(bool (*skip)()) { einkDisplay.setSkipSettleHook(skip); }
+#endif
+
   // Power management
   void deepSleep();
   // Replaces the BUSY poll delay on long waits (contract: EpdBus::setBusyWaitSliceHook).

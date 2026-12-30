@@ -88,8 +88,11 @@ class ActivityManager {
   std::atomic<uint32_t> sleepHintRequests{0};
   std::atomic<uint32_t> sleepHintStartMs{0};  // 0 until the first moon is drawn
   std::atomic<bool> sleepHintsEnded{false};
-  uint32_t sleepHintVisit = 0;  // the screen it was drawn over
-  bool animateSleepHint();      // false if the screen has to be painted first
+  std::atomic<bool> sleepHintWaits{false};   // asked for before the screen's first paint
+  std::atomic<bool> redrawAfterHint{false};  // a paint left out its last steps for the moon
+  std::atomic<bool> cleanAfterHint{false};   // one of them was part of a cleaning refresh
+  uint32_t sleepHintVisit = 0;               // the screen it was drawn over
+  bool animateSleepHint();                   // false if the screen has to be painted first
   void hideSleepHint();
 #endif
 
@@ -163,6 +166,9 @@ class ActivityManager {
   // Whether its first moon was drawn since it was last asked for.
   bool sleepHintStarted() const { return sleepHintStartMs != 0; }
   bool sleepHintFull() const;
+  // For a paint whose image shows already: true if a moon waits for it to end. The paint must then
+  // leave out its last steps; it is done again in full if the button is let go.
+  bool skipForSleepHint(bool cleaning = false);
 #endif
 
   // If immediate is true, the update will be triggered immediately.
