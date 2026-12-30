@@ -17,7 +17,6 @@
 #include "icons/library.h"
 #include "icons/settings2.h"
 #include "icons/stones.h"
-#include "icons/transfer.h"
 #include "util/BookProgress.h"
 
 namespace fui = freeink::ui;
@@ -303,13 +302,12 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
     tab.label = nullptr;
     ++count;
   };
-  // In the order of HomeActivity::indexToMenuItem().
-  add(FolderIcon);
+  // In the order of HomeMenu.
   add(LibraryIcon);
-  if (slotTab != SlotTab::NONE) add(slotTab == SlotTab::OPDS ? BookIcon : BlocksIcon);
-  add(TransferIcon);
   add(ChartIcon);
   if (hasZendo) add(StonesIcon);
+  if (slotTab != SlotTab::NONE) add(slotTab == SlotTab::OPDS ? BookIcon : BlocksIcon);
+  add(FolderIcon);
   add(Settings2Icon);
   tabs.tabs = tabItems.data();
   tabs.count = count;

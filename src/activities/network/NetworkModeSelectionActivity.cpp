@@ -19,6 +19,7 @@ struct ModeRow {
 };
 
 constexpr ModeRow MODE_ROWS[] = {
+    {NetworkMode::BROWSE_FILES, StrId::STR_BROWSE_FILES, StrId::STR_BROWSE_FILES_DESC, UIIcon::Folder},
     {NetworkMode::JOIN_NETWORK, StrId::STR_JOIN_NETWORK, StrId::STR_JOIN_DESC, UIIcon::Wifi},
     {NetworkMode::CONNECT_CALIBRE, StrId::STR_CALIBRE_WIRELESS, StrId::STR_CALIBRE_DESC, UIIcon::Library},
     {NetworkMode::CREATE_HOTSPOT, StrId::STR_CREATE_HOTSPOT, StrId::STR_HOTSPOT_DESC, UIIcon::Hotspot},
@@ -51,7 +52,7 @@ NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer
 
 int NetworkModeSelectionActivity::listCount() const { return rowCount_; }
 
-const char* NetworkModeSelectionActivity::headerTitle() const { return tr(STR_FILE_TRANSFER); }
+const char* NetworkModeSelectionActivity::headerTitle() const { return tr(STR_FILES); }
 
 void NetworkModeSelectionActivity::activateIndex(const int index) {
   // Selection leaves this screen; a lingering flash would gray an unrelated

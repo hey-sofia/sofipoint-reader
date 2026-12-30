@@ -12,24 +12,13 @@
 
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
+#include "home/HomeMenu.h"
 #include "settings/SettingsSection.h"
 #include "util/EdgeLightSlide.h"
 #include "util/ScreenshotInfo.h"
 
 class Activity;    // forward declaration
 class RenderLock;  // forward declaration
-
-enum class HomeMenuItem {
-  NONE,
-  FILE_BROWSER,
-  LIBRARY,
-  PLUGINS,
-  OPDS_BROWSER,
-  FILE_TRANSFER,
-  READING_STATS,
-  ZENDO,
-  SETTINGS_MENU
-};
 
 /**
  * ActivityManager

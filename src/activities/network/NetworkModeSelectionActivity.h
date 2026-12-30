@@ -4,10 +4,11 @@
 
 #include "activities/UiListActivity.h"
 
-enum class NetworkMode { JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOTSPOT, USB_DRIVE, OPDS_BROWSER };
+enum class NetworkMode { BROWSE_FILES, JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOTSPOT, USB_DRIVE, OPDS_BROWSER };
 
 /**
  * NetworkModeSelectionActivity presents the user with a choice:
+ * - "Browse Files" - Browse the folders on the SD card
  * - "Join a Network" - Connect to an existing WiFi network (STA mode)
  * - "Calibre Wireless" - Use Calibre wireless device transfers
  * - "Create Hotspot" - Create an Access Point that others can connect to (AP mode)
@@ -25,9 +26,9 @@ class NetworkModeSelectionActivity final : public UiListActivity {
   explicit NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
 
 #if FREEINK_CAP_USB_MSC
-  static constexpr int MAX_ITEM_COUNT = 5;
+  static constexpr int MAX_ITEM_COUNT = 6;
 #else
-  static constexpr int MAX_ITEM_COUNT = 4;
+  static constexpr int MAX_ITEM_COUNT = 5;
 #endif
 
   void onModeSelected(NetworkMode mode);
