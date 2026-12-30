@@ -71,7 +71,10 @@ TEST(ReadingFacts, ReadingPastMidnightCountsForBothDays) {
   EXPECT_EQ(s.streakDays, 3);
   EXPECT_EQ(s.weekSeconds, 125u * 60);
   const std::vector<uint32_t> days(std::begin(s.daySeconds), std::end(s.daySeconds));
-  EXPECT_EQ(days, (std::vector<uint32_t>{300, 3600, 3600, 0, 0, 0, 0}));
+  EXPECT_EQ(days, (std::vector<uint32_t>{300, 3600, 3600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}));
+  EXPECT_EQ(s.hourSeconds[23], 3600u);
+  EXPECT_EQ(s.hourSeconds[0], 3600u);
+  EXPECT_EQ(s.hourSeconds[9], 300u);
 }
 
 TEST(ReadingFacts, StartedBooksGiveFactsWithoutAnyHistory) {
@@ -228,6 +231,8 @@ TEST(ReadingFacts, PreviousWeekNeedsTwoKnownWeeks) {
   const std::vector<Session> sessions = {at(12, 20, 40), at(8, 20, 20), at(1, 20, 30)};
   EXPECT_EQ(run(sessions).previousWeekSeconds, 3600u);
   EXPECT_EQ(run(sessions, NOW, false).previousWeekSeconds, 0u);
+  EXPECT_EQ(run(sessions).twoWeeksSeconds, 5400u);
+  EXPECT_EQ(run(sessions, NOW, false).twoWeeksSeconds, 0u);
 }
 
 TEST(ReadingFacts, SecondsAreNotShownAsReading) {

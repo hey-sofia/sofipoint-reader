@@ -27,8 +27,11 @@ struct Summary {
   uint16_t streakDays = 0;           // up to today, or yesterday when nothing was read today
   bool streakMayBeLonger = false;
   uint8_t favouriteHour = 0;
-  uint32_t daySeconds[7] = {};  // today first
-  uint16_t speedBp = 0;         // progress per hour in the book read last, 0 when unknown
+  static constexpr int DAYS = 14;
+  uint32_t daySeconds[DAYS] = {};  // today first
+  uint32_t twoWeeksSeconds = 0;    // the sum of those, 0 when not completely known
+  uint32_t hourSeconds[24] = {};   // by hour of the day, over the whole log
+  uint16_t speedBp = 0;            // progress per hour in the book read last, 0 when unknown
 
   uint32_t book = 0;  // Session::book of the book read last
   // That book since its first pages. All 0 when the log does not reach back to them.

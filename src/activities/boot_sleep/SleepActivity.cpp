@@ -1297,7 +1297,10 @@ void SleepActivity::renderChattyDogSleepScreen() const {
   display.setInverted(false);
   clearBeforeSleepImage();
   renderer.clearScreen();
+  [[maybe_unused]] const unsigned long started = millis();
   talkingDog::draw(renderer, story);
+  LOG_DBG("SLP", "Drawn in %lu ms, %u bytes of stack never used", millis() - started,
+          static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   renderer.displayBuffer(kSleepClean);
   powerHint::saveSleepScreen(renderer);
 }

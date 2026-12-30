@@ -1,6 +1,7 @@
 #include "ReadingFacts.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace {
 constexpr int64_t DAY = 86400;
@@ -87,7 +88,6 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
 
   const int64_t today = localDay(now, last->tzMinutes);
   uint32_t daySeconds[DAYS] = {};
-  uint32_t hourSeconds[24] = {};
   uint32_t total = 0;
   size_t used = 0;
   size_t recent = 0;
@@ -111,7 +111,7 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
     }
 
     forEachHour(s, [&](const int64_t at, const uint32_t part) {
-      hourSeconds[(at / 3600) % 24] += part;
+      out.hourSeconds[(at / 3600) % 24] += part;
       const int64_t partAge = std::max<int64_t>(0, today - at / DAY);
       if (partAge < DAYS) daySeconds[partAge] += part;
     });
@@ -141,9 +141,9 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
     out.bookSittings = 0;
   }
 
+  std::copy(daySeconds, daySeconds + Summary::DAYS, out.daySeconds);
   uint32_t previousWeek = 0;
   for (int day = 0; day < 7; ++day) {
-    out.daySeconds[day] = daySeconds[day];
     out.weekSeconds += daySeconds[day];
     previousWeek += daySeconds[day + 7];
   }
@@ -153,8 +153,12 @@ Summary summarize(const Session* sessions, const size_t count, const int64_t now
   const int64_t knownDays = complete ? INT64_MAX : oldestAge;
   out.streakMayBeLonger = out.streakDays > 0 && (day == DAYS || day >= knownDays);
   if (knownDays < 7 || out.weekSeconds < 60) out.weekSeconds = 0;
-  if (knownDays >= 14) out.previousWeekSeconds = previousWeek;
-  out.favouriteHour = static_cast<uint8_t>(std::max_element(hourSeconds, hourSeconds + 24) - hourSeconds);
+  if (knownDays >= Summary::DAYS) {
+    out.previousWeekSeconds = previousWeek;
+    for (const uint32_t seconds : out.daySeconds) out.twoWeeksSeconds += seconds;
+  }
+  out.favouriteHour =
+      static_cast<uint8_t>(std::max_element(out.hourSeconds, std::end(out.hourSeconds)) - out.hourSeconds);
   if (pace.known() && last->toBp < FINISHED_BP) {
     out.secondsLeft =
         static_cast<uint32_t>(static_cast<uint64_t>(pace.seconds) * (10000 - last->toBp) / pace.progressBp);
