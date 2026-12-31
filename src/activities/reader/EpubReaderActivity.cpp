@@ -2755,7 +2755,25 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
               tGrayRender - tDisplay, tWait - tGrayRender, tGrayWrite - tWait, tGrayDisplay - tGrayWrite,
               tEnd - tGrayDisplay, tEnd - t0, msbPlaneBuf ? 2 : 1, pagePrerender.valid ? 1 : 0);
     } else {
-      auto scratch = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(gwBytes) * STRIP_ROWS);
+      // A picture too large for ImageBlock's RAM slot is read from the SD card again for every band
+      // (about 100 ms for a full page), so pages with pictures use the tallest bands that fit.
+      // Not for a picture that has to be decoded in every band: the decoder needs the memory.
+      int bandRows = STRIP_ROWS;
+      std::unique_ptr<uint8_t[]> scratch;
+      if (pageHasImages && !page->hasImagesNeedingDecode()) {
+        for (int bands = 1; bands <= 3 && !scratch; bands++) {
+          const int rows = (gh + bands - 1) / bands;
+          const size_t bytes = static_cast<size_t>(gwBytes) * rows;
+          if (rows <= STRIP_ROWS) break;
+          if (ESP.getFreeHeap() < bytes + PLANE_BUF_HEADROOM ||
+              ESP.getMaxAllocHeap() < bytes + PLANE_BUF_MAX_ALLOC_RESERVE) {
+            continue;
+          }
+          scratch = makeUniqueNoThrow<uint8_t[]>(bytes);
+          if (scratch) bandRows = rows;
+        }
+      }
+      if (!scratch) scratch = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(gwBytes) * STRIP_ROWS);
       renderer.waitRefreshComplete();
       if (!scratch) {
         LOG_ERR("ERS", "OOM: grayscale strip scratch (%d bytes); skipping AA this page", gwBytes * STRIP_ROWS);
@@ -2775,8 +2793,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         }
       } else {
         renderer.setRenderMode(GfxRenderer::GRAYSCALE_LSB);
-        for (int y = 0; y < gh; y += STRIP_ROWS) {
-          const int rows = (gh - y < STRIP_ROWS) ? (gh - y) : STRIP_ROWS;
+        for (int y = 0; y < gh; y += bandRows) {
+          const int rows = (gh - y < bandRows) ? (gh - y) : bandRows;
           renderer.beginStripTarget(scratch.get(), y, rows);
           renderer.clearScreen(absoluteImageGrayscale ? 0xFF : 0x00);
           renderGrayscalePass();
@@ -2786,8 +2804,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         const auto tGrayLsb = millis();
 
         renderer.setRenderMode(GfxRenderer::GRAYSCALE_MSB);
-        for (int y = 0; y < gh; y += STRIP_ROWS) {
-          const int rows = (gh - y < STRIP_ROWS) ? (gh - y) : STRIP_ROWS;
+        for (int y = 0; y < gh; y += bandRows) {
+          const int rows = (gh - y < bandRows) ? (gh - y) : bandRows;
           renderer.beginStripTarget(scratch.get(), y, rows);
           renderer.clearScreen(absoluteImageGrayscale ? 0xFF : 0x00);
           renderGrayscalePass();
@@ -2795,6 +2813,7 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
           renderer.writeGrayscalePlaneStrip(false, scratch.get(), y, rows);
         }
         const auto tGrayMsb = millis();
+        scratch.reset();
 
         // The cleanup below puts the page back in the controller either way.
         if (!skipGrays()) renderer.displayGrayBuffer();
@@ -2807,9 +2826,9 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         const auto tEnd = millis();
         LOG_DBG("ERS",
                 "Page render (tiled): prewarm=%lums bw_render=%lums display=%lums gray_lsb=%lums "
-                "gray_msb=%lums gray_display=%lums cleanup=%lums total=%lums",
+                "gray_msb=%lums gray_display=%lums cleanup=%lums total=%lums (band rows: %d)",
                 tPrewarm - t0, tBwRender - tPrewarm, tDisplay - tBwRender, tGrayLsb - tDisplay, tGrayMsb - tGrayLsb,
-                tGrayDisplay - tGrayMsb, tCleanup - tGrayDisplay, tEnd - t0);
+                tGrayDisplay - tGrayMsb, tCleanup - tGrayDisplay, tEnd - t0, bandRows);
       }
     }
   } else {
