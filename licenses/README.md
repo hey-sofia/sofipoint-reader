@@ -43,6 +43,7 @@ The `scripts/` directory contains CrossPoint's changes to those dependencies.
 | FreeType | FreeType License in `freeink-sdk/libs/font/FreeInkFont/third_party/freetype/FTL.TXT`. |
 | stb_truetype | MIT or its public-domain alternative. |
 | ESP-IDF | Apache-2.0 and separate terms for some components. |
+| Espressif's Wi-Fi, radio, and Bluetooth libraries | Apache-2.0, published only as binaries. |
 | GCC runtime libraries | Their source grants include the GCC Runtime Library Exception. |
 | Copied utilities, browser code, and Unicode data | `borrowed-code.txt`. |
 | Built-in fonts and SD card fonts | `fonts.txt`. |
@@ -67,7 +68,17 @@ The notices do not grant permission to use a reserved name.
 SofiPoint leaves out CrossPoint's Russian and Swedish hyphenation patterns.
 They are available only under the LPPL, which the GNU project lists as incompatible with the GPL.
 The Ukrainian patterns have an MIT option, and SofiPoint uses the newer Finnish patterns, which are MIT.
-The source requirements for some platform binary libraries remain an open question.
+
+## Espressif's binary libraries
+
+The firmware includes Espressif's Wi-Fi, radio, and Bluetooth libraries.
+They use the Apache License 2.0, which allows sharing them and is compatible with GPLv3.
+Espressif publishes them only as binaries, so SofiPoint cannot offer their source.
+The release `LICENSE` lists the exact version of each one.
+
+GPLv3 does not require source for "System Libraries".
+Whether these libraries count as System Libraries is not settled.
+The question arises because wolfSSL puts the combined firmware under GPLv3.
 
 ## Release files
 

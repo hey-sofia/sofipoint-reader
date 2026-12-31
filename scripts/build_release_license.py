@@ -22,6 +22,14 @@ LIBRARY_NOTICES = {
     "SdFat": ("LICENSE.md",),
     "WebSockets": ("LICENSE",),
 }
+# Espressif's binary-only libraries at the revisions that ESP-IDF v5.5.5 uses.
+# Update these with the ESP-IDF version.
+ESPRESSIF_BINARY_LIBRARIES = (
+    ("Wi-Fi", "esp32-wifi-lib", "22bb3517b08760ed43b889013f8a122db0d46da0"),
+    ("Radio (PHY)", "esp-phy-lib", "59c1234e929212aec0fdda75769b759951235536"),
+    ("Wi-Fi and Bluetooth coexistence", "esp-coex-lib", "79e618f033e926d134decc6d95bb1b1850bd032c"),
+    ("Bluetooth controller", "esp32c3-bt-lib", "0a08c4b32f3666003080b662a1a61794da24ff0f"),
+)
 
 
 def git(*args: str) -> str:
@@ -106,9 +114,18 @@ def build_license(environment: str, repository: str, packages_dir: Path) -> str:
         text += section("ESP-IDF: source package", source_reference(idf))
     text += section(
         "ESP-IDF source",
-        "https://github.com/espressif/esp-idf/tree/v5.5.5\n"
-        "Some platform libraries arrive as binaries. Their source obligations remain open.\n"
-        "See licenses/README.md for the remaining license questions.",
+        "https://github.com/espressif/esp-idf/tree/v5.5.5",
+    )
+    text += section(
+        "Espressif binary libraries",
+        "The firmware includes these libraries from Espressif under the Apache License 2.0.\n"
+        "That license text is included in this file.\n"
+        "Espressif publishes them only as binaries, so their source is not available here.\n"
+        "See licenses/README.md for how this relates to the GPL.\n\n"
+        + "\n".join(
+            f"{name}: https://github.com/espressif/{repo}/tree/{revision}"
+            for name, repo, revision in ESPRESSIF_BINARY_LIBRARIES
+        ),
     )
 
     sdk = PROJECT_DIR / "freeink-sdk"
