@@ -111,7 +111,12 @@ bool OpdsServerListActivity::handleCustomInput() {
 
 void OpdsServerListActivity::onBackButton() {
   if (pickerMode) {
-    activityManager.goHome(HomeMenuItem::OPDS_BROWSER);
+    // Back to the screen that lists OPDS; see HomeActivity::slotItem().
+    if (SETTINGS.pluginsEnabled || !OPDS_STORE.hasServers()) {
+      activityManager.goToFileTransfer();
+    } else {
+      activityManager.goHome(HomeMenuItem::OPDS_BROWSER);
+    }
   } else {
     finish();
   }

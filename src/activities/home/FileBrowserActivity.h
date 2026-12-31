@@ -57,7 +57,7 @@ class FileBrowserActivity final : public UiListActivity {
   bool canSwipeDelete(int index) const override { return mode == Mode::Books && index >= 0 && index < listCount(); }
   void swipeDelete(int index) override;
 #endif
-  // Long-press BACK goes to root; short Back goes up a directory (home/cancel at
+  // Long-press BACK goes to root; short Back goes up a directory (Files/cancel at
   // root), and Confirm activates on release while a hold opens file actions.
   bool handleCustomInput() override;
   bool handleButtons() override;

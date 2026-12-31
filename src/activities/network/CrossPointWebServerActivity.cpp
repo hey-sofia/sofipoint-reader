@@ -163,27 +163,24 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
   }
   LOG_DBG("WEBACT", "Network mode selected: %s", modeName);
 
-  // Browse Files needs no Wi-Fi and the OPDS browser joins it itself. Wi-Fi is still on if the user backed
-  // out of Join Network; turn it off so onExit does not restart to Home.
-  if (mode == NetworkMode::OPDS_BROWSER || mode == NetworkMode::BROWSE_FILES) {
+  // These need no Wi-Fi, or join it themselves. It is still on if the user backed
+  // out of a network list; turn it off so onExit does not restart to Home.
+  if (mode == NetworkMode::OPDS_BROWSER || mode == NetworkMode::BROWSE_FILES || mode == NetworkMode::USB_DRIVE) {
     if (WiFi.getMode() != WIFI_MODE_NULL) {
       WiFi.disconnect(false);
       WiFi.mode(WIFI_OFF);
     }
     if (mode == NetworkMode::BROWSE_FILES) {
       activityManager.goToFileBrowser();
-    } else {
+    } else if (mode == NetworkMode::OPDS_BROWSER) {
       activityManager.goToBrowser();
+#if FREEINK_CAP_USB_MSC
+    } else {
+      activityManager.goToUsbDrive();
+#endif
     }
     return;
   }
-
-#if FREEINK_CAP_USB_MSC
-  if (mode == NetworkMode::USB_DRIVE) {
-    activityManager.goToUsbDrive();
-    return;
-  }
-#endif
 
   networkMode = mode;
   isApMode = (mode == NetworkMode::CREATE_HOTSPOT);

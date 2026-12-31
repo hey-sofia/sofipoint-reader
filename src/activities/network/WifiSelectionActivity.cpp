@@ -572,9 +572,12 @@ void WifiSelectionActivity::checkConnectionStatus() {
 }
 
 void WifiSelectionActivity::loop() {
+  // Back leaves on the release: the screen behind acts on one too, and would
+  // take the same press as its own Back.
+
   // Check scan progress
   if (state == WifiSelectionState::SCANNING) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       WiFi.scanDelete();
       onComplete(false);
       return;
@@ -591,7 +594,7 @@ void WifiSelectionActivity::loop() {
   // Check connection progress
   if (state == WifiSelectionState::CONNECTING || state == WifiSelectionState::AUTO_CONNECTING) {
     if (state == WifiSelectionState::AUTO_CONNECTING) {
-      if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
         WiFi.disconnect();
         onComplete(false);
         return;
@@ -684,7 +687,7 @@ void WifiSelectionActivity::loop() {
     }
 
     // Check for Back button to exit (cancel)
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       onComplete(false);
       return;
     }
