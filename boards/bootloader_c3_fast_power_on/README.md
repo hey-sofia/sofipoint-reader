@@ -8,9 +8,9 @@ An X3 on battery cuts its own power to sleep, so every wake is a power-on. The s
 - Damaged firmware is no longer noticed at power-on, only at the next restart.
 - Only a USB upload installs the bootloader. SD card and online updates keep the one that is on the device.
 
-`[env:default]` in `platformio.ini` selects the file. If it is missing, the build silently uses the standard bootloader.
+`[env:default]` and the `x3-gh_release` builds in `platformio.ini` select the file. If it is missing, the build silently uses the standard bootloader. The release workflow checks for that.
 
-The release builds keep the standard bootloader, because X4s use them as well. The `default` build also runs on the X4, where this is untested: the faster start probably shortens the hold that wakes it.
+A release has two files. Only the full X3 image (`-x3-usb.bin`) contains this bootloader. The update file (`-x3-x4.bin`) is the app alone, because X4s use it as well. The `default` build also runs on the X4, where this is untested: the faster start probably shortens the hold that wakes it.
 
 ## Build it again
 

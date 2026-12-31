@@ -101,8 +101,8 @@ jobs:
       fail-fast: false
       matrix:
         # Short board-specific names keep pull-request artifacts easy to identify.
-        # The release workflow applies the published crosspoint-<version>-<device>.bin names.
-        # SofiPoint only targets the X3/X4 build; release.yml still builds every device.
+        # The release workflow applies the published sofipoint-<version>-<device>.bin names.
+        # SofiPoint only targets the X3/X4 build.
         include:
           - env: default
             asset: firmware.bin

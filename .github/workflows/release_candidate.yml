@@ -14,41 +14,9 @@ permissions:
 jobs:
   build-release-candidate:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - pio_env: gh_release_rc
-            device: x3-x4
-          - pio_env: sticky-gh_release_rc
-            device: sticky
-          - pio_env: x4pro-gh_release_rc
-            device: x4pro
-          - pio_env: x4c-gh_release_rc
-            device: x4c
-          - pio_env: papermono-gh_release_rc
-            device: papermono
-          - pio_env: metalio_eink4-gh_release_rc
-            device: metalio_eink4
-          - pio_env: metalio_eink4_plus-gh_release_rc
-            device: metalio_eink4_plus
-          - pio_env: eego_a4-gh_release_rc
-            device: eego_a4
-          - pio_env: picco-gh_release_rc
-            device: picco
-          - pio_env: onepage-gh_release_rc
-            device: onepage
-          - pio_env: ws397-gh_release_rc
-            device: ws397
-          - pio_env: m5paper_v11-gh_release_rc
-            device: m5paper
-          - pio_env: lilygo_t5s3-gh_release_rc
-            device: lilygo
-          - pio_env: papers3-gh_release_rc
-            device: papers3
     env:
-      # The ESP32-S31 platform needs PlatformIO Core 6.2.
-      PIO_CORE_VERSION: ${{ matrix.device == 'metalio_eink4_plus' && '6.2.0' || '6.1.19' }}
+      PIO_CORE_VERSION: '6.1.19'
+      PIO_ENV: x3-gh_release_rc
     steps:
       - name: Set artifact name
         id: artifact
@@ -59,7 +27,7 @@ jobs:
             echo "::error::Enter a release name of 1–200 characters using letters, digits, dots, underscores, or hyphens."
             exit 1
           fi
-          echo "name=crosspoint-${RELEASE_NAME}-${{ matrix.device }}" >> "$GITHUB_OUTPUT"
+          echo "name=sofipoint-${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v6
         with:
@@ -86,12 +54,12 @@ jobs:
             "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" \
             "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0"
 
-      - name: Cache PlatformIO packages
-        uses: actions/cache@v4
+      - name: Restore PlatformIO packages saved by CI
+        uses: actions/cache/restore@v4
         with:
           path: ~/.platformio
-          key: pio-v3-${{ runner.os }}-${{ matrix.pio_env }}-${{ hashFiles('platformio.ini', 'scripts/patch_pioarduino_cache.py') }}
-          restore-keys: pio-v3-${{ runner.os }}-${{ matrix.pio_env }}-
+          key: pio-v3-${{ runner.os }}-default-${{ hashFiles('platformio.ini', 'scripts/patch_pioarduino_cache.py') }}
+          restore-keys: pio-v3-${{ runner.os }}-default-
 
       - name: Pin pioarduino core inside the platform penv
         run: |
@@ -99,21 +67,31 @@ jobs:
           # Envs with custom_sdkconfig run a nested `pio run` from
           # ~/.platformio/penv. Keep that core on the same version as the outer core.
           # See https://github.com/pioarduino/platform-espressif32/issues/529
-          pio pkg install -e ${{ matrix.pio_env }}
+          pio pkg install -e "$PIO_ENV"
           uv pip install --python ~/.platformio/penv/bin/python "pioarduino==${PIO_CORE_VERSION}"
           ~/.platformio/penv/bin/pio --version
 
-      - name: Build CrossPoint Release Candidate
-        run: CROSSPOINT_RC_HASH="${GITHUB_SHA::7}" pio run -e ${{ matrix.pio_env }} -j1
+      - name: Build SofiPoint Release Candidate
+        run: CROSSPOINT_RC_HASH="${GITHUB_SHA::7}" pio run -e "$PIO_ENV"
 
-      - name: Name release asset
+      # Without its file, PlatformIO silently builds the standard bootloader instead.
+      - name: Check the X3 bootloader
+        run: |
+          bootloader=boards/bootloader_c3_fast_power_on/bootloader.bin
+          cmp -n "$(stat -c %s "$bootloader")" "$bootloader" ".pio/build/${PIO_ENV}/firmware.factory.bin"
+
+      - name: Name release files
         env:
-          ARTIFACT_NAME: ${{ steps.artifact.outputs.name }}
-        run: cp ".pio/build/${{ matrix.pio_env }}/firmware.bin" "${ARTIFACT_NAME}.bin"
+          RELEASE_NAME: ${{ inputs.release_name }}
+        run: |
+          mkdir -p dist
+          cp ".pio/build/${PIO_ENV}/firmware.bin" "dist/sofipoint-${RELEASE_NAME}-x3-x4.bin"
+          cp ".pio/build/${PIO_ENV}/firmware.factory.bin" "dist/sofipoint-${RELEASE_NAME}-x3-usb.bin"
+          python3 scripts/build_release_license.py --env "$PIO_ENV" --output dist/LICENSE
 
-      - name: Upload firmware artifact
+      - name: Upload release files
         uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.artifact.outputs.name }}
-          path: ${{ steps.artifact.outputs.name }}.bin
+          path: dist/
           if-no-files-found: error
