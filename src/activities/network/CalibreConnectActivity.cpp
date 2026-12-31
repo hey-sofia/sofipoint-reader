@@ -55,15 +55,18 @@ void CalibreConnectActivity::onExit() {
   webServer.reset();
   MDNS.end();
 
-  if (WiFi.getMode() != WIFI_MODE_NULL) {
+  // After a cancelled network list the Files screen comes next. Wi-Fi stays on,
+  // so CrossPointWebServerActivity does the restart when the user leaves that.
+  if (!wifiCancelled && WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.disconnect(false);
     delay(30);
-    silentRestart();
+    silentRestart(HomeMenuItem::FILES);
   }
 }
 
 void CalibreConnectActivity::onWifiSelectionComplete(const bool connected) {
   if (!connected) {
+    wifiCancelled = true;
     finish();
     return;
   }

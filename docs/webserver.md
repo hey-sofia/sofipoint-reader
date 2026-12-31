@@ -20,18 +20,18 @@ networks or in hotspot mode when you control who is connected.
 
 ## Starting File Transfer
 
-1. From the Home screen, select **File Transfer**.
-2. Choose one of the available modes:
+1. From the Home screen, select **Files**.
+2. Choose how to connect:
 
 | Mode | Use when |
 |------|----------|
-| **Join Network** | You want the reader to join an existing Wi-Fi network. |
+| **Join a Network** | You want the reader to join an existing Wi-Fi network. |
 | **Calibre Wireless** | You want to receive books from the CrossPoint Calibre plugin workflow. |
 | **Create Hotspot** | You want the reader to create its own open Wi-Fi network. |
 
-## Join Network Mode
+## Join a Network Mode
 
-1. Select **Join Network**.
+1. Select **Join a Network**.
 2. If you have saved Wi-Fi credentials, CrossPoint first tries the last
    connected network, then other visible saved networks in signal-strength
    order. Press **Back** to cancel or **Confirm** to stop auto-connect and show
@@ -164,7 +164,7 @@ Endpoint details are documented in [webserver-endpoints.md](./webserver-endpoint
 
 1. Use **Create Hotspot** when no trusted network is available.
 2. Prefer `crosspoint.local` when available, but keep the displayed IP address as a fallback.
-3. Move closer to the router if upload progress stalls in Join Network mode.
+3. Move closer to the router if upload progress stalls in Join a Network mode.
 4. Upload custom fonts through the Fonts page or copy them to `/.fonts/` or `/fonts/` on the SD card.
 5. Exit File Transfer mode when finished to conserve battery.
 

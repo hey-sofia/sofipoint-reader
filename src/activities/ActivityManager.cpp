@@ -442,8 +442,10 @@ void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
   }
 }
 
-void ActivityManager::goToFileTransfer() {
-  replaceActivity(std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput));
+void ActivityManager::goToFileTransfer(const bool fromOpds) {
+  replaceActivity(
+      std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput, /*startInJoinNetwork=*/false,
+                                                    fromOpds ? NetworkMode::OPDS_BROWSER : NetworkMode::BROWSE_FILES));
 }
 
 void ActivityManager::goToJoinNetwork() {
@@ -561,24 +563,19 @@ void ActivityManager::goToFullScreenMessage(std::string message, EpdFontFamily::
   replaceActivity(std::make_unique<FullScreenMessageActivity>(renderer, mappedInput, std::move(message), style));
 }
 
+HomeMenuItem ActivityManager::homeItemFor(const std::string& activityName) {
+  if (activityName == "FileBrowser" || activityName == "CrossPointWebServer") return HomeMenuItem::FILES;
+  if (activityName == "Library") return HomeMenuItem::LIBRARY;
+  if (activityName == "PluginCatalog" || activityName == "PluginHubInstall") return HomeMenuItem::PLUGINS;
+  if (activityName == "OpdsBookBrowser") return HomeMenuItem::OPDS_BROWSER;
+  if (activityName == "ReadingStats") return HomeMenuItem::READING_STATS;
+  if (activityName == "Settings" || activityName == "SettingsList") return HomeMenuItem::SETTINGS_MENU;
+  return HomeMenuItem::NONE;
+}
+
 void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefresh, bool forceDefaultHome) {
   if (initialMenuItem == HomeMenuItem::NONE && currentActivity) {
-    const auto& activityName = currentActivity->name;
-    if (activityName == "FileBrowser") {
-      initialMenuItem = HomeMenuItem::FILE_BROWSER;
-    } else if (activityName == "Library") {
-      initialMenuItem = HomeMenuItem::LIBRARY;
-    } else if (activityName == "PluginCatalog") {
-      initialMenuItem = HomeMenuItem::PLUGINS;
-    } else if (activityName == "OpdsBookBrowser") {
-      initialMenuItem = HomeMenuItem::OPDS_BROWSER;
-    } else if (activityName == "CrossPointWebServer") {
-      initialMenuItem = HomeMenuItem::FILE_TRANSFER;
-    } else if (activityName == "ReadingStats") {
-      initialMenuItem = HomeMenuItem::READING_STATS;
-    } else if (activityName == "Settings" || activityName == "SettingsList") {
-      initialMenuItem = HomeMenuItem::SETTINGS_MENU;
-    }
+    initialMenuItem = homeItemFor(currentActivity->name);
   }
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
   // Leaving a book: its anti-aliased greys and the fast page turns before them

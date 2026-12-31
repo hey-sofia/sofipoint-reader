@@ -25,7 +25,7 @@ void CatalogActivity::onExit() {
   if (WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.disconnect(false);
     delay(30);
-    silentRestart();
+    silentRestart(ActivityManager::homeItemFor(name));
   }
 }
 
@@ -70,7 +70,11 @@ void CatalogActivity::launchWifiSelection() {
   });
 }
 
-void CatalogActivity::wifiSelectionCancelled() { fail(StrId::STR_WIFI_CONN_FAILED); }
+void CatalogActivity::wifiSelectionCancelled() {
+  // Only Back cancels the network list, so leave as Back on the error screen does.
+  state = State::ERROR;
+  onBackButton();
+}
 
 void CatalogActivity::launchSearch() {
   auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_SEARCH), searchPrefill());

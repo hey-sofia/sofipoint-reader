@@ -24,7 +24,7 @@ class HomeActivity final : public Activity {
 #else
   static constexpr bool hasZendo = false;
 #endif
-  // The home "library" slot (index 2) shows Plugins while the plugin system is
+  // The slot above Files shows Plugins while the plugin system is
   // enabled, otherwise OPDS when a server is configured. NONE hides the slot.
   // NetworkModeSelectionActivity lists OPDS in exactly the other cases.
   HomeMenuItem slotItem() const {
@@ -50,44 +50,11 @@ class HomeActivity final : public Activity {
   const HomeMenuItem initialMenuItem;
   const bool cleanInitialRefresh;
 
-  // Convert HomeMenuItem to menu index (used in onEnter)
-  static int menuItemToIndex(HomeMenuItem item, HomeMenuItem slot, bool zendo) {
-    int i = 0;
-    if (item == HomeMenuItem::FILE_BROWSER) return i;
-    ++i;
-    if (item == HomeMenuItem::LIBRARY) return i;
-    ++i;
-    if (slot != HomeMenuItem::NONE && item == slot) return i;
-    if (item == HomeMenuItem::PLUGINS) return 0;
-    if (slot != HomeMenuItem::NONE) ++i;
-    // File Transfer also opens the OPDS browser, so it returns there without its slot.
-    if (item == HomeMenuItem::FILE_TRANSFER || item == HomeMenuItem::OPDS_BROWSER) return i;
-    ++i;
-    if (item == HomeMenuItem::READING_STATS) return i;
-    ++i;
-    if (zendo && item == HomeMenuItem::ZENDO) return i;
-    if (zendo) ++i;
-    if (item == HomeMenuItem::SETTINGS_MENU) return i;
-    return 0;
-  }
-
-  // Convert menu index to HomeMenuItem (used in loop)
-  static HomeMenuItem indexToMenuItem(int idx, HomeMenuItem slot, bool zendo) {
-    int i = 0;
-    if (idx == i++) return HomeMenuItem::FILE_BROWSER;
-    if (idx == i++) return HomeMenuItem::LIBRARY;
-    if (slot != HomeMenuItem::NONE && idx == i++) return slot;
-    if (idx == i++) return HomeMenuItem::FILE_TRANSFER;
-    if (idx == i++) return HomeMenuItem::READING_STATS;
-    if (zendo && idx == i++) return HomeMenuItem::ZENDO;
-    if (idx == i) return HomeMenuItem::SETTINGS_MENU;
-    return HomeMenuItem::NONE;
-  }
+  HomeMenu menu() const { return HomeMenu(slotItem(), hasZendo); }
   void onRecentBookSelected(const std::string& path);
-  void onFileBrowserOpen();
   void onLibraryOpen();
   void onSettingsOpen();
-  void onFileTransferOpen();
+  void onFilesOpen();
   void onReadingStatsOpen();
   void onZendoOpen();
   void onOpdsBrowserOpen();

@@ -12,24 +12,13 @@
 
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
+#include "home/HomeMenu.h"
 #include "settings/SettingsSection.h"
 #include "util/EdgeLightSlide.h"
 #include "util/ScreenshotInfo.h"
 
 class Activity;    // forward declaration
 class RenderLock;  // forward declaration
-
-enum class HomeMenuItem {
-  NONE,
-  FILE_BROWSER,
-  LIBRARY,
-  PLUGINS,
-  OPDS_BROWSER,
-  FILE_TRANSFER,
-  READING_STATS,
-  ZENDO,
-  SETTINGS_MENU
-};
 
 /**
  * ActivityManager
@@ -113,8 +102,8 @@ class ActivityManager {
   void replaceActivity(std::unique_ptr<Activity>&& newActivity);
 
   // goTo... functions are convenient wrapper for replaceActivity()
-  void goToFileTransfer();
-  void goToJoinNetwork();  // File Transfer straight into Join Network (post heap-defrag reboot)
+  void goToFileTransfer(bool fromOpds = false);  // fromOpds selects the OPDS Browser row
+  void goToJoinNetwork();                        // File Transfer straight into Join Network (post heap-defrag reboot)
   void goToUsbDrive();
   // openSection jumps straight into one group (End = the section list).
   void goToSettings(SettingsSection openSection = SettingsSection::End);
@@ -131,6 +120,8 @@ class ActivityManager {
   void goToBoot();
   void goToFullScreenMessage(std::string message, EpdFontFamily::Style style = EpdFontFamily::REGULAR);
   void goToCrashReport();
+  // The Home item that leads to this screen, or NONE.
+  static HomeMenuItem homeItemFor(const std::string& activityName);
   void goHome(HomeMenuItem initialMenuItem = HomeMenuItem::NONE, bool cleanInitialRefresh = false,
               bool forceDefaultHome = false);
 

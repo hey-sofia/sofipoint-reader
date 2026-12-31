@@ -30,7 +30,7 @@ OTF files through File Transfer.
 
 ### Option 2: Upload via web browser
 
-1. Start **File Transfer** and connect through **Join Network** or **Create Hotspot**
+1. Open **Files** and connect through **Join a Network** or **Create Hotspot**
 2. Open the web interface URL shown on the reader
 3. Navigate to the **Fonts** tab
 4. Upload `.cpfont` files, or upload `.ttf` and `.otf` files on a device with external RAM

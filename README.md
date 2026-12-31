@@ -111,6 +111,7 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 
 ### <img src="./docs/images/doggo/magnifying-glass.svg" width="80" align="center" alt="">&nbsp;&nbsp; Smaller changes
 
+- **Shorter Home menu**: the Library and Reading Stats come first. Browse Files and file transfer share one Files screen.
 - **Longer chapter titles**: in the chapter list, long titles wrap over up to four lines instead of being cut off after one. The toolbar menu's Contents panel still shows one line.
 
   <details>

@@ -30,17 +30,7 @@
 #include "network/SofiZendo.h"
 #include "util/BookProgress.h"
 
-int HomeActivity::getMenuItemCount() const {
-  int count = 5;  // File Browser, Library, File transfer, Reading stats, Settings
-  if (!recentBooks.empty()) {
-    count += recentBooks.size();
-  }
-  if (slotItem() != HomeMenuItem::NONE) {
-    count++;
-  }
-  if (hasZendo) count++;
-  return count;
-}
+int HomeActivity::getMenuItemCount() const { return static_cast<int>(recentBooks.size()) + menu().count; }
 
 void HomeActivity::loadRecentBooks(int maxBooks) {
   recentBooks.clear();
@@ -305,8 +295,7 @@ void HomeActivity::onEnter() {
   }
 
   const auto base = static_cast<int>(recentBooks.size());
-  selectorIndex =
-      initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, slotItem(), hasZendo);
+  selectorIndex = initialMenuItem == HomeMenuItem::NONE ? 0 : base + menu().indexOf(initialMenuItem);
 
   // Trigger first update
   requestUpdate();
@@ -368,10 +357,7 @@ void HomeActivity::loop() {
       return;
     }
     const int menuIndex = selectorIndex - static_cast<int>(recentBooks.size());
-    switch (indexToMenuItem(menuIndex, slotItem(), hasZendo)) {
-      case HomeMenuItem::FILE_BROWSER:
-        onFileBrowserOpen();
-        break;
+    switch (menu().at(menuIndex)) {
       case HomeMenuItem::LIBRARY:
         onLibraryOpen();
         break;
@@ -381,8 +367,8 @@ void HomeActivity::loop() {
       case HomeMenuItem::OPDS_BROWSER:
         onOpdsBrowserOpen();
         break;
-      case HomeMenuItem::FILE_TRANSFER:
-        onFileTransferOpen();
+      case HomeMenuItem::FILES:
+        onFilesOpen();
         break;
       case HomeMenuItem::READING_STATS:
         onReadingStatsOpen();
@@ -604,21 +590,44 @@ void HomeActivity::render(RenderLock&&) {
                           std::bind(&HomeActivity::storeCoverBuffer, this), continueReadingProgress);
 
   // Build menu items dynamically
-  std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_LIBRARY), tr(STR_FILE_TRANSFER),
-                                        tr(STR_READING_STATS), tr(STR_SETTINGS_TITLE)};
-  std::vector<UIIcon> menuIcons = {Folder, Library, Transfer, Chart, Settings};
-
-  if (slotItem() != HomeMenuItem::NONE) {
-    menuItems.insert(menuItems.begin() + 2, hasPlugins ? tr(STR_PLUGINS) : tr(STR_OPDS_BROWSER));
-    menuIcons.insert(menuIcons.begin() + 2, hasPlugins ? Plugins : Book);
-  }
-
+  std::vector<const char*> menuItems;
+  std::vector<UIIcon> menuIcons;
+  const HomeMenu homeMenu = menu();
+  menuItems.reserve(homeMenu.count + 1);  // and Continue Reading
+  menuIcons.reserve(homeMenu.count + 1);
+  const auto addItem = [&](const char* label, const UIIcon icon) {
+    menuItems.push_back(label);
+    menuIcons.push_back(icon);
+  };
+  for (int i = 0; i < homeMenu.count; ++i) {
+    switch (homeMenu.at(i)) {
+      case HomeMenuItem::LIBRARY:
+        addItem(tr(STR_LIBRARY), Library);
+        break;
+      case HomeMenuItem::READING_STATS:
+        addItem(tr(STR_READING_STATS), Chart);
+        break;
 #if FREEINK_DEVICE_X3
-  if (hasZendo) {
-    menuItems.insert(menuItems.end() - 1, tr(STR_ZENDO));
-    menuIcons.insert(menuIcons.end() - 1, Stones);
-  }
+      case HomeMenuItem::ZENDO:
+        addItem(tr(STR_ZENDO), Stones);
+        break;
 #endif
+      case HomeMenuItem::PLUGINS:
+        addItem(tr(STR_PLUGINS), Plugins);
+        break;
+      case HomeMenuItem::OPDS_BROWSER:
+        addItem(tr(STR_OPDS_BROWSER), Book);
+        break;
+      case HomeMenuItem::FILES:
+        addItem(tr(STR_FILES), Folder);
+        break;
+      case HomeMenuItem::SETTINGS_MENU:
+        addItem(tr(STR_SETTINGS_TITLE), Settings);
+        break;
+      default:
+        break;
+    }
+  }
 
   if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
     // Insert Continue Reading at the top if enabled in theme
@@ -652,13 +661,11 @@ void HomeActivity::render(RenderLock&&) {
 
 void HomeActivity::onRecentBookSelected(const std::string& path) { activityManager.goToReader(path); }
 
-void HomeActivity::onFileBrowserOpen() { activityManager.goToFileBrowser(); }
-
 void HomeActivity::onLibraryOpen() { activityManager.goToLibrary(); }
 
 void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 
-void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
+void HomeActivity::onFilesOpen() { activityManager.goToFileTransfer(); }
 
 void HomeActivity::onReadingStatsOpen() { activityManager.goToReadingStats(); }
 

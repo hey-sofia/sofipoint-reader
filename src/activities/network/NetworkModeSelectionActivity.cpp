@@ -19,6 +19,7 @@ struct ModeRow {
 };
 
 constexpr ModeRow MODE_ROWS[] = {
+    {NetworkMode::BROWSE_FILES, StrId::STR_BROWSE_FILES, StrId::STR_BROWSE_FILES_DESC, UIIcon::Folder},
     {NetworkMode::JOIN_NETWORK, StrId::STR_JOIN_NETWORK, StrId::STR_JOIN_DESC, UIIcon::Wifi},
     {NetworkMode::CONNECT_CALIBRE, StrId::STR_CALIBRE_WIRELESS, StrId::STR_CALIBRE_DESC, UIIcon::Library},
     {NetworkMode::CREATE_HOTSPOT, StrId::STR_CREATE_HOTSPOT, StrId::STR_HOTSPOT_DESC, UIIcon::Hotspot},
@@ -30,7 +31,8 @@ constexpr ModeRow MODE_ROWS[] = {
 static_assert(sizeof(MODE_ROWS) / sizeof(MODE_ROWS[0]) == NetworkModeSelectionActivity::MAX_ITEM_COUNT);
 }  // namespace
 
-NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
+NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                                                           const NetworkMode selected)
     : UiListActivity("NetworkModeSelection", renderer, mappedInput) {
   // Home shows OPDS in its Plugins slot while plugins are off and a server
   // exists, so the row is listed here only in the other cases.
@@ -44,14 +46,20 @@ NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer
     item.subtitle = I18N.get(row.desc);
     item.icon = listIconFor(row.icon, 32);  // subtitle rows carry the larger icon
     item.actionValue = static_cast<int16_t>(rowCount_);
+    if (row.mode == selected) initialRow_ = rowCount_;
     rowModes_[rowCount_] = row.mode;
     rowItems_[rowCount_++] = item;
   }
 }
 
+void NetworkModeSelectionActivity::onEnter() {
+  UiListActivity::onEnter();
+  moveSelectionTo(initialRow_);
+}
+
 int NetworkModeSelectionActivity::listCount() const { return rowCount_; }
 
-const char* NetworkModeSelectionActivity::headerTitle() const { return tr(STR_FILE_TRANSFER); }
+const char* NetworkModeSelectionActivity::headerTitle() const { return tr(STR_FILES); }
 
 void NetworkModeSelectionActivity::activateIndex(const int index) {
   // Selection leaves this screen; a lingering flash would gray an unrelated
