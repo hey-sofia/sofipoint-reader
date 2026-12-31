@@ -113,7 +113,7 @@ void OpdsServerListActivity::onBackButton() {
   if (pickerMode) {
     // Back to the screen that lists OPDS; see HomeActivity::slotItem().
     if (SETTINGS.pluginsEnabled || !OPDS_STORE.hasServers()) {
-      activityManager.goToFileTransfer();
+      activityManager.goToFileTransfer(/*fromOpds=*/true);
     } else {
       activityManager.goHome(HomeMenuItem::OPDS_BROWSER);
     }

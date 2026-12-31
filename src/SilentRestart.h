@@ -1,5 +1,7 @@
 #pragma once
 
+#include "activities/home/HomeMenu.h"
+
 // ESP.restart() with an RTC_NOINIT flag that survives the reboot, so setup()
 // skips the boot splash and routes straight to a destination. Used to clear
 // heap fragmentation accumulated during a wifi session. The live frontlight
@@ -7,9 +9,9 @@
 // comes back exactly as it was, regardless of the Restore Light on Wake
 // preference.
 
-void silentRestart();            // home screen
-void silentRestartToReader();    // currently-open EPUB (APP_STATE.openEpubPath)
-void silentRestartToSettings();  // settings screen
+void silentRestart(HomeMenuItem selected = HomeMenuItem::NONE);  // home screen, with this item selected
+void silentRestartToReader();                                    // currently-open EPUB (APP_STATE.openEpubPath)
+void silentRestartToSettings();                                  // settings screen
 // Reboot into the File Transfer > Join Network flow on a pristine heap, so the
 // WiFi + TLS working set has the contiguous RAM it needs on tight boards. A
 // no-op on touch boards (a soft reset would cycle their externally-powered
@@ -17,5 +19,5 @@ void silentRestartToSettings();  // settings screen
 void silentRestartToJoinNetwork();
 
 // Reboots immediately after an activity releases exclusive raw storage. The
-// RTC target ensures setup() lands on Home instead of resuming a reader.
+// RTC target ensures setup() lands on Home, with Files selected, instead of resuming a reader.
 void restartToHomeAfterStorageHandoff();

@@ -31,7 +31,8 @@ constexpr ModeRow MODE_ROWS[] = {
 static_assert(sizeof(MODE_ROWS) / sizeof(MODE_ROWS[0]) == NetworkModeSelectionActivity::MAX_ITEM_COUNT);
 }  // namespace
 
-NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
+NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                                                           const NetworkMode selected)
     : UiListActivity("NetworkModeSelection", renderer, mappedInput) {
   // Home shows OPDS in its Plugins slot while plugins are off and a server
   // exists, so the row is listed here only in the other cases.
@@ -45,9 +46,15 @@ NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer
     item.subtitle = I18N.get(row.desc);
     item.icon = listIconFor(row.icon, 32);  // subtitle rows carry the larger icon
     item.actionValue = static_cast<int16_t>(rowCount_);
+    if (row.mode == selected) initialRow_ = rowCount_;
     rowModes_[rowCount_] = row.mode;
     rowItems_[rowCount_++] = item;
   }
+}
+
+void NetworkModeSelectionActivity::onEnter() {
+  UiListActivity::onEnter();
+  moveSelectionTo(initialRow_);
 }
 
 int NetworkModeSelectionActivity::listCount() const { return rowCount_; }

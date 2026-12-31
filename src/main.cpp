@@ -173,6 +173,7 @@ constexpr uint32_t SILENT_REBOOT_TARGET_JOIN_NETWORK = 3;
 constexpr uint32_t SILENT_REBOOT_TARGET_MAX = SILENT_REBOOT_TARGET_JOIN_NETWORK;
 constexpr uint32_t SILENT_REBOOT_LIGHT_ON = 1U << 0;
 constexpr uint32_t SILENT_REBOOT_SUPPRESS_POWER = 1U << 1;
+constexpr uint32_t SILENT_REBOOT_HOME_ITEM_SHIFT = 8;  // the HomeMenuItem to select, in one byte
 
 // How the device is coming back to life, resolved once at boot. Both resume
 // flows suppress the splash and leave the panel holding its pre-boot frame; a
@@ -209,18 +210,20 @@ static void idleDisplayWhileAwake() {
 // off leaves the light off while the saved "was on" preference is kept), so
 // carry the live state across the reboot instead of re-deriving it from
 // settings. Cleared with the magic in setup().
-static void armSilentReboot(const uint32_t target) {
+static void armSilentReboot(const uint32_t target, const HomeMenuItem homeItem = HomeMenuItem::NONE) {
   silentRebootTarget = target;
   silentRebootPayload = Frontlight.isOn() ? SILENT_REBOOT_LIGHT_ON : 0;
   if (mappedInputManager.suppressPowerAfterRestart()) silentRebootPayload |= SILENT_REBOOT_SUPPRESS_POWER;
+  silentRebootPayload |= static_cast<uint32_t>(homeItem) << SILENT_REBOOT_HOME_ITEM_SHIFT;
   silentRebootMagic = SILENT_REBOOT_MAGIC;
 }
 
 // Returns instead of rebooting when sleep supersedes the reboot; callers keep
 // running in that case.
-static void silentRestartTo(const uint32_t target, const char* targetName) {
+static void silentRestartTo(const uint32_t target, const char* targetName,
+                            const HomeMenuItem homeItem = HomeMenuItem::NONE) {
   if (deepSleepInProgress) return;  // sleeping supersedes the heap-defrag reboot
-  armSilentReboot(target);
+  armSilentReboot(target, homeItem);
   LOG_DBG("MAIN", "Silent restart (target=%s)", targetName);
   // E-ink retains the previous frame until the target's first paint lands
   // (~2-3s). Without an overlay, users don't see the reboot and fire input
@@ -232,7 +235,7 @@ static void silentRestartTo(const uint32_t target, const char* targetName) {
   ESP.restart();
 }
 
-void silentRestart() { silentRestartTo(SILENT_REBOOT_TARGET_HOME, "home"); }
+void silentRestart(const HomeMenuItem selected) { silentRestartTo(SILENT_REBOOT_TARGET_HOME, "home", selected); }
 
 void silentRestartToReader() { silentRestartTo(SILENT_REBOOT_TARGET_READER, "reader"); }
 
@@ -255,7 +258,7 @@ void silentRestartToJoinNetwork() {
 
 void restartToHomeAfterStorageHandoff() {
   if (deepSleepInProgress) return;  // sleeping supersedes the storage handoff reboot
-  armSilentReboot(SILENT_REBOOT_TARGET_HOME);
+  armSilentReboot(SILENT_REBOOT_TARGET_HOME, HomeMenuItem::FILES);
   LOG_DBG("MAIN", "Restart after storage handoff (target=home)");
   GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
   delay(50);
@@ -847,6 +850,9 @@ void setup() {
       (isSilentReboot && silentRebootTarget <= SILENT_REBOOT_TARGET_MAX) ? silentRebootTarget : 0;
   const bool silentRebootLightOn = isSilentReboot && (silentRebootPayload & SILENT_REBOOT_LIGHT_ON) != 0;
   const bool suppressRestartPower = isSilentReboot && (silentRebootPayload & SILENT_REBOOT_SUPPRESS_POWER) != 0;
+  const auto restartHomeItem =
+      isSilentReboot ? static_cast<HomeMenuItem>((silentRebootPayload >> SILENT_REBOOT_HOME_ITEM_SHIFT) & 0xFF)
+                     : HomeMenuItem::NONE;
   silentRebootMagic = 0;
   silentRebootTarget = 0;
   silentRebootPayload = 0;
@@ -1163,7 +1169,7 @@ void setup() {
     // target == home (or reader with no open book): land on home — don't fall
     // through to the sleep-wake "resume reader" logic, which fires on stale
     // openEpubPath + lastSleepFromReader from a prior session.
-    activityManager.goHome();
+    activityManager.goHome(restartHomeItem);
   } else if (APP_STATE.openEpubPath.empty() || !APP_STATE.lastSleepFromReader ||
              (!isSharedBackPower && mappedInputManager.isPressed(MappedInputManager::Button::Back)) ||
              APP_STATE.readerActivityLoadCount > 0) {

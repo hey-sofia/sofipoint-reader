@@ -31,8 +31,8 @@ enum class WebServerActivityState {
 class CrossPointWebServerActivity final : public Activity {
   WebServerActivityState state = WebServerActivityState::MODE_SELECTION;
 
-  // Network mode
-  NetworkMode networkMode = NetworkMode::JOIN_NETWORK;
+  // The row the Files list starts on, then the mode last chosen.
+  NetworkMode networkMode;
   bool isApMode = false;
   // Set when re-entered after the heap-defrag reboot: skip mode selection, go
   // straight to Join Network, and don't reboot again.
@@ -62,6 +62,7 @@ class CrossPointWebServerActivity final : public Activity {
   void renderServerRunning() const;
   void renderWifiIndicator(int subHeaderTop) const;
 
+  void showModes();
   void onNetworkModeSelected(NetworkMode mode);
   void onWifiSelectionComplete(bool connected);
   void startAccessPoint();
@@ -69,8 +70,11 @@ class CrossPointWebServerActivity final : public Activity {
 
  public:
   explicit CrossPointWebServerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                       bool startInJoinNetwork = false)
-      : Activity("CrossPointWebServer", renderer, mappedInput), startInJoinNetwork(startInJoinNetwork) {}
+                                       bool startInJoinNetwork = false,
+                                       NetworkMode selected = NetworkMode::BROWSE_FILES)
+      : Activity("CrossPointWebServer", renderer, mappedInput),
+        networkMode(selected),
+        startInJoinNetwork(startInJoinNetwork) {}
   void onEnter() override;
   void onExit() override;
   void loop() override;

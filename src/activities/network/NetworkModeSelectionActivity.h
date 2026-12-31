@@ -23,7 +23,9 @@ enum class NetworkMode { BROWSE_FILES, JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOT
  */
 class NetworkModeSelectionActivity final : public UiListActivity {
  public:
-  explicit NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  // selected is the row to start on: the one the user came back from.
+  NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, NetworkMode selected);
+  void onEnter() override;
 
 #if FREEINK_CAP_USB_MSC
   static constexpr int MAX_ITEM_COUNT = 6;
@@ -47,4 +49,5 @@ class NetworkModeSelectionActivity final : public UiListActivity {
   freeink::ui::ListItem rowItems_[MAX_ITEM_COUNT]{};
   NetworkMode rowModes_[MAX_ITEM_COUNT]{};
   int rowCount_ = 0;
+  int initialRow_ = 0;
 };
