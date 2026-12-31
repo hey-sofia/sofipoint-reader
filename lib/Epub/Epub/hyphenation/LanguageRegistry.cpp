@@ -1,6 +1,7 @@
 #include "LanguageRegistry.h"
 
 // Pattern licenses and copyright notices: licenses/hyphenation.txt.
+// Russian and Swedish are left out: their patterns are LPPL only, which does not fit the GPLv3 firmware.
 
 #include <algorithm>
 #include <array>
@@ -14,8 +15,6 @@
 #include "generated/hyph-it.trie.h"
 #include "generated/hyph-pl.trie.h"
 #include "generated/hyph-pt.trie.h"
-#include "generated/hyph-ru.trie.h"
-#include "generated/hyph-sv.trie.h"
 #include "generated/hyph-uk.trie.h"
 
 namespace {
@@ -24,26 +23,22 @@ namespace {
 LanguageHyphenator englishHyphenator(en_patterns, isLatinLetter, 3, 3);
 LanguageHyphenator frenchHyphenator(fr_patterns, isLatinLetter);
 LanguageHyphenator germanHyphenator(de_patterns, isLatinLetter);
-LanguageHyphenator russianHyphenator(ru_patterns, isCyrillicLetter);
 LanguageHyphenator spanishHyphenator(es_patterns, isLatinLetter);
 LanguageHyphenator italianHyphenator(it_patterns, isLatinLetter);
-LanguageHyphenator swedishHyphenator(sv_patterns, isLatinLetter);
 LanguageHyphenator ukrainianHyphenator(uk_patterns, isCyrillicLetter);
 LanguageHyphenator polishHyphenator(pl_patterns, isLatinLetter);
 LanguageHyphenator finnishHyphenator(fi_patterns, isLatinLetter);
 LanguageHyphenator portugueseHyphenator(pt_patterns, isLatinLetter);
 
-using EntryArray = std::array<LanguageEntry, 11>;
+using EntryArray = std::array<LanguageEntry, 9>;
 
 const EntryArray& entries() {
   static const EntryArray kEntries = {{{"english", "en", &englishHyphenator},
                                        {"french", "fr", &frenchHyphenator},
                                        {"german", "de", &germanHyphenator},
-                                       {"russian", "ru", &russianHyphenator},
                                        {"spanish", "es", &spanishHyphenator},
                                        {"italian", "it", &italianHyphenator},
                                        {"polish", "pl", &polishHyphenator},
-                                       {"swedish", "sv", &swedishHyphenator},
                                        {"ukrainian", "uk", &ukrainianHyphenator},
                                        {"finnish", "fi", &finnishHyphenator},
                                        {"portuguese", "pt", &portugueseHyphenator}}};

@@ -16,14 +16,14 @@ process() {
     --output "lib/Epub/Epub/hyphenation/generated/hyph-${lang}.trie.h"
 }
 
+# This downloads the latest tables, so check their licences and update licenses/hyphenation.txt afterwards.
+# No ru or sv: their patterns are LPPL only (see licenses/README.md).
 process en
 process fr
 process de
 process es
-process ru
 process it
 process uk
 process pl
 process pt
-process sv
 process fi

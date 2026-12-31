@@ -3,7 +3,7 @@ CrossPoint hyphenation pattern licenses and copyright notices
 These notices apply to the tables in lib/Epub/Epub/hyphenation/generated/.
 The pattern licenses differ from the license for the hypher Rust code.
 CrossPoint selects the MIT option where the pattern owner offers that option.
-The LPPL text is in LPPL-1.3c.txt in this directory.
+None of these tables is used under the LPPL.
 The original source notices follow.
 
 ========================================================================
@@ -284,56 +284,6 @@ Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc
 %
 
 ========================================================================
-ru
-Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc969d4b41bc36613/patterns/hyph-ru.tex
-========================================================================
-
-% title: Hyphenation patterns for Russian
-% copyright: Copyright (C) 1999-2003 Alexander I. Lebedev
-% notice:
-%     This file is part of the hyph-utf8 package.
-%     See http://www.hyphenation.org/tex for more information.
-% language:
-%     name: Russian
-%     tag: ru
-% version: 2003/03/10
-% authors:
-%     -
-%         name: Alexander I. Lebedev
-%         contact: swan (at) scon155.phys.msu.su
-% licence:
-%     name: LPPL
-%     version: 1.2
-%     or_later: true
-%     url: https://latex-project.org/lppl/
-% hyphenmins:
-%     typesetting:
-%         left: 2
-%         right: 2
-% texlive:
-%     encoding: t2a
-%     babelname: russian
-%     use_old_patterns_comment: The old system allows choosing patterns and encodings manually. That mechanism needs to be implemented first in this package, so we still fall back on old system.
-%     legacy_patterns: ruhyphen.tex
-%     message: Russian hyphenation patterns
-%     description: |-
-%         Hyphenation patterns for Russian in T2A and UTF-8 encodings.
-%         For 8-bit engines, the 'ruhyphen' package provides a number of
-%         different pattern sets, as well as different (8-bit) encodings, that
-%         can be chosen at format-generation time.  The UTF-8 version only
-%         provides the default pattern set.  A mechanism similar to the one used
-%         for 8-bit patterns may be implemented in the future.
-% ==========================================
-% Patterns were generated with patgen from a 990,000-word list and then
-% manually corrected.
-%
-% The program consists of the files ruhyphal.tex, cyryoal.tex and two
-% document files README.ruhyphal and hyphen.rules.  The file cyryoal.tex
-% can be regenerated using mkcyryo script (a part of ruhyphen package)
-% and the latest release of rus-ispell dictionaries
-% <ftp://scon155.phys.msu.su/pub/russian/ispell/>.
-
-========================================================================
 it
 Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc969d4b41bc36613/patterns/hyph-it.tex
 ========================================================================
@@ -414,7 +364,7 @@ Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc
 
 ========================================================================
 uk
-Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc969d4b41bc36613/patterns/hyph-uk.tex
+Source: https://raw.githubusercontent.com/hyphenation/tex-hyphen/649846d52cdb82f3feb15562e850d209de9a345e/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-uk.tex
 ========================================================================
 
 % title: Hyphenation patterns for Ukrainian
@@ -430,8 +380,13 @@ Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc
 %     name: Maksym Polyakov
 %     contact: polyama (at) auburn.edu, mpoliak (at) i.com.ua
 % licence:
-%     name: LPPL
-%     url: https://latex-project.org/lppl/
+%     - This file is available under any of the following licences:
+%     -
+%         name: MIT
+%         url: https://opensource.org/licenses/MIT
+%     -
+%         name: LPPL
+%         url: https://latex-project.org/lppl/
 % hyphenmins:
 %     typesetting:
 %         left: 2
@@ -450,6 +405,9 @@ Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc
 %         provides the default pattern set.  A mechanism similar to the one used
 %         for 8-bit patterns may be implemented in the future.
 %
+
+The table comes from hypher, whose copy has the same patterns under an older header.
+The MIT text is at the end of this file.
 
 ========================================================================
 pl
@@ -611,102 +569,63 @@ Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc
 %
 
 ========================================================================
-sv
-Source: https://raw.githubusercontent.com/typst/hypher/d81cc506416bffef2a75ee2dc969d4b41bc36613/patterns/hyph-sv.tex
+fi
+Source: https://raw.githubusercontent.com/typst/hypher/181f0a97bdb938b42f5557cf48cd57a38d24ae77/patterns/hyph-fi-x-school.tex
 ========================================================================
 
-% title: Hyphenation patterns for Swedish
-% copyright: Copyright (C) 1994 Jan Michael Rynning
+% title: Hyphenation patterns for Finnish according to the method taught in schools
+% copyright: Copyright (C) 2020 Teemu Likonen, Arthur Rosendahl
 % notice: This file is part of the hyph-utf8 package.
 %     See http://www.hyphenation.org/tex for more information.
 % language:
-%     name: Swedish
-%     tag: sv
-% version: 1994-03-03
-% authors:
-%   -
-%     name: Jan Michael Rynning
-%     contact: jmr (at) incolumitas.se
-% licence:
-%     name: LPPL
-%     version: 1.2
-%     or_later: true
+%     name: Finnish, school hyphenation
+%     tag: fi-x-school
+% version: 1.0 2021-03-21
 % hyphenmins:
 %     generation:
 %         left: 1
-%         right: 2
-%     typesetting:
-%         left: 2
-%         right: 2
-% changes:
-%     - 1991-01-08: First version available for anonymous FTP.
-%     - 1991-08-08: Changed \aa to \aa0 at end of line, to stop TeX from
-%           concatenating the patterns.
-%     - 1991-09-03: Cleaned up lots of inconsistencies in the dictionary.
-%           As a consequence, the patterns shrunk a lot.  Also added some 4000
-%           one-syllable words, some of which were hyphenated by the old
-%           patterns, and some 1500 compound words, about half of which were
-%           incorrectly hyphenated by the old patterns.
-%     - 1991-11-01: Added another some 6200 compound words, all of which were
-%           incorrectly hyphenated by the old patterns.
-%     - 1991-11-13: Added another some 6500 compound words, all of which were
-%           incorrectly hyphenated by the old patterns.
-%     - 1992-01-30: Changed macros to ^^, for use with LaTeX and dc fonts.
-%     - 1994-03-03: The hyphenated dictionary now contains about 118,000 words.
-%           The hyphenation now works much better for compound words.
-%           Patgen parameters 1 2 20, 2 1 8, 1 4 7, 3 2 1, 1 10000 4.
-% texlive:
-%     encoding: ec
-%     message: Swedish hyphenation patterns
-%     legacy_patterns: svhyph.tex
-%     description: Hyphenation patterns for Swedish in T1/EC and UTF-8 encodings.
-%     babelname: swedish
-% ==========================================
-% These hyphenation patterns work quite well for simple words, but not
-% quite as well for compound words.  I'm working on improving the quality,
-% by adding more words.  If you know any Swedish words which are not
-% correctly hypheneted using these patterns, or if you have questions or
-% comments, please contact me:
-%
-% Jan Michael Rynning <jmr@incolumitas.se>
-%
-
-========================================================================
-fi
-Source: https://github.com/typst/hypher/blob/c7395d6cb0cb7a42b41594b7552074750dc3f7db/patterns/hyph-fi.tex
-========================================================================
-
-% title: Hyphenation patterns for Finnish
-% copyright: Copyright (C) 1986, 1988, 1989 Kauko Saarinen
-% notice: This file is part of the hyph-utf8 package.
-%     See http://www.hyphenation.org/tex for more information.
-% language:
-%     name: Finnish
-%     tag: fi
-% version: 2.2
+%         right: 1
 % authors:
-%   -
-%     name: Kauko Saarinen
-%     affiliation: Computing Centre, University of Jyväskylä, Finland
+%     -
+%         name: Teemu Likonen
+%     -
+%         name: Arthur Rosendahl
+%         contact: arthur (at) hyphenation (dot) org
 % licence:
-%     - text: Patterns may be freely distributed
-% hyphenmins:
-%     typesetting:
-%         left: 2
-%         right: 2
+%     -
+%         name: MIT
+%         url: https://opensource.org/licenses/MIT
 % changes:
-%     - First release 1986-01 by Kauko Saarinen,
-%     - >
-%         Completely rewritten 1988-01. The new patterns make
-%         much less mistakes with foreign and compound words.
-%         The article "Automatic Hyphenation of Finnish"
-%         by Professor Fred Karlsson is also referred
-%     - 1989-03-08 (vers. 2.2), some vowel triples by Fred Karlsson added.
-%     - 1995-01-09: added \uccode and \lccode by Thomas Esser
+%     - April 2020 Initial development work
+%     - 21 March 2021 First public release
 % texlive:
 %     encoding: ec
-%     babelname: finnish
-%     legacy_patterns: fihyph.tex
-%     message: Finnish hyphenation patterns
+%     message: Finnish hyphenation patterns for school
 %     package: finnish
+%     babelname: schoolfinnish
+% ==========================================
 %
+
+The MIT text is at the end of this file.
+
+========================================================================
+MIT license text for uk and fi
+========================================================================
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
