@@ -90,7 +90,7 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 
 ### <img src="./docs/images/doggo/sleeping.svg" width="80" align="center" alt="">&nbsp;&nbsp; Sleep, speed and battery
 
-- **Quicker, clearer power button (X3)**: a moon fills up while you hold Power to sleep, and turns into a sun when the X3 wakes. Let go early to cancel. Waking no longer waits for a full firmware check; that part needs the build below, installed over USB. X3s with the UC8279 screen do not show the pictures.
+- **Quicker, clearer power button (X3)**: a moon fills up while you hold Power to sleep, and turns into a sun when the X3 wakes. Let go early to cancel. Waking no longer waits for a full firmware check; that part needs the USB install below. X3s with the UC8279 screen do not show the pictures.
 
   <details>
   <summary>Screenshots</summary>
@@ -145,17 +145,36 @@ SofiPoint Reader is a personal fork of [CrossPoint Reader](https://github.com/cr
 
 ## <img src="./docs/images/doggo/hard-hat.svg" width="80" align="center" alt="">&nbsp;&nbsp; Install SofiPoint
 
-There are no SofiPoint releases yet, so build it from source. Set up the tools as described in [Getting Started](./docs/contributing/getting-started.md), then connect your device and run:
+Download the files from the [latest release](https://github.com/hey-sofia/sofipoint-reader/releases/latest). SofiPoint is tested on the X3. The same firmware runs on the X4, but it hasn't been tested there.
+
+**If your X3 or X4 already runs CrossPoint**, use the SD card:
+
+1. Copy `sofipoint-<version>-x3-x4.bin` to the SD card.
+2. On the device, open **Settings → System → SD Card Firmware Update** and choose the file.
+
+Your books, reading progress and settings stay on the card.
+
+**Some devices are locked against USB installs.** If yours is, read [CrossPoint's warning about locked devices](https://github.com/crosspoint-reader/crosspoint-reader#usb-locked-devices-xteink-unlocker) first. Installing SofiPoint on one could leave it unusable.
+
+**On an X3, you can also install over USB.** This includes the quicker start when you wake it. Install [esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/installation.html), connect and wake the X3, then run:
+
+```bash
+esptool --chip esp32c3 write-flash 0x0 sofipoint-<version>-x3-usb.bin
+```
+
+Use the `x3-usb` file only for the first install, and never on an X4. It clears a few things kept on the device itself, so protected books may need unlocking again. Your settings and books stay on the SD card.
+
+After that, **Settings → System → Check for Updates** finds new SofiPoint releases.
+
+CrossPoint's web installer and release downloads install CrossPoint, not SofiPoint.
+
+To build it yourself, set up the tools as described in [Getting Started](./docs/contributing/getting-started.md), then connect your device and run:
 
 ```bash
 git clone --recursive https://github.com/hey-sofia/sofipoint-reader
 cd sofipoint-reader
 pio run -e default --target upload
 ```
-
-CrossPoint's web installer and release downloads install CrossPoint, not SofiPoint.
-
-**Some devices are locked against USB installs.** If yours is, read [CrossPoint's warning about locked devices](https://github.com/crosspoint-reader/crosspoint-reader#usb-locked-devices-xteink-unlocker) first. Installing SofiPoint on one could leave it unusable.
 
 ## More about CrossPoint
 
