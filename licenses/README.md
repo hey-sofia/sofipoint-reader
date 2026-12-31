@@ -64,10 +64,10 @@ A Reserved Font Name is a name that the font owner protects.
 Format conversion can require a new font name or permission from the owner.
 The notices do not grant permission to use a reserved name.
 
-Russian, Swedish, and Ukrainian hyphenation patterns use LPPL terms.
-Their compatibility with the combined GPL firmware remains an open question.
-The source requirements for some platform binary libraries also remain open.
-Keep these questions separate from the notice changes.
+SofiPoint leaves out CrossPoint's Russian and Swedish hyphenation patterns.
+They are available only under the LPPL, which the GNU project lists as incompatible with the GPL.
+The Ukrainian patterns have an MIT option, and SofiPoint uses the newer Finnish patterns, which are MIT.
+The source requirements for some platform binary libraries remain an open question.
 
 ## Release files
 

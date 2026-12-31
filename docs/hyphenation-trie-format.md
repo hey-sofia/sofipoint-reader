@@ -45,7 +45,8 @@ byte arrays, and emits headers under
 `SerializedHyphenationPatterns` descriptor so the reader can keep the automaton
 in flash.
 
-A convenient script `update_hyphenation.sh` is used to update all languages.
+A convenient script `update_hyphenation.sh` is used to update every language in the firmware.
+It leaves out Russian and Swedish because of their licence (see `licenses/README.md`).
 To use it, run:
 
 ```sh

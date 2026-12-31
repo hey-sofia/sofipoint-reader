@@ -309,7 +309,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - **Ignore Body Font** (default): Use your selected reading font instead of the publisher's main body font. Allow other embedded fonts from the book. Text using the same font family as the book's body also uses your selected reading font.
   - **All Text**: Use the book's embedded fonts wherever they are specified and supported, with your reading font as the fallback.
 
-- **Hyphenation**: Whether to hyphenate text in Reading Mode; options are "ON" or "OFF". Korean text wraps only at spaces when "OFF"; when "ON", a Korean word may also wrap at the end of a line between syllables or where it meets digits, Latin letters, or brackets (no hyphen is drawn).
+- **Hyphenation**: Whether to hyphenate text in Reading Mode; options are "ON" or "OFF". Korean text wraps only at spaces when "OFF"; when "ON", a Korean word may also wrap at the end of a line between syllables or where it meets digits, Latin letters, or brackets (no hyphen is drawn). Words are split by the rules of the language for books in English, French, German, Spanish, Italian, Portuguese, Polish, Ukrainian, and Finnish.
 
 - **Reading Orientation**: Set the screen orientation for reading EPUB files:
   
