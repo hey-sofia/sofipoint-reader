@@ -4,6 +4,8 @@
   check                 show the port and the commit that would be flashed; changes nothing
   flash --commit SHA    build, upload, then confirm that the X3 started that commit
                         (--allow-uncommitted also flashes uncommitted changes)
+                        (--release flashes the build that a release publishes; it reports its
+                        version but not its commit)
   record FILE           save the serial log to a new file (opening the port restarts the X3)
                         (--seconds N sets how long, 600 by default)
 
@@ -93,16 +95,25 @@ def serial_lines(seconds):
         link.close()
 
 
-def verify_boot(lines, commit):
-    """Return the version once the log shows an X3 that started this commit."""
+def release_version():
+    return re.search(r"^version = (\S+)", (ROOT / "platformio.ini").read_text(), re.MULTILINE)[1]
+
+
+def verify_boot(lines, commit, release=None):
+    """Return the version once the log shows an X3 that started this commit, or this release version."""
     device = None
     for _, line in lines:
         if match := re.search(r"Hardware detect: (\w+)", line):
             device = match[1]
         if match := re.search(r"Starting CrossPoint version (\S+)", line):
-            if device != "X3":
+            if device is None and release:
+                print("The log missed the device type: release builds do not wait for USB at start-up.")
+            elif device != "X3":
                 fail(f"the build was uploaded, but the device reports {device or 'no type'}, not X3.")
-            if not match[1].endswith(f"-{commit}"):
+            if release:
+                if match[1] != release:
+                    fail(f"the device started {match[1]}, not release {release}.")
+            elif not match[1].endswith(f"-{commit}"):
                 fail(f"the device started {match[1]}, not commit {commit}.")
             return match[1]
     fail(f"uploaded, but no start-up message within {BOOT_TIMEOUT_S} s. Check the screen.")
@@ -112,7 +123,7 @@ def source_state():
     return git("rev-parse", "HEAD"), git("status", "--porcelain"), git("diff", "HEAD")
 
 
-def flash(expected, allow_uncommitted):
+def flash(expected, allow_uncommitted, release):
     if not re.fullmatch(r"[0-9a-f]{7,40}", expected):
         fail(f"--commit needs the approved commit SHA, not {expected!r}.")
     port, commit, changed = check()
@@ -122,7 +133,7 @@ def flash(expected, allow_uncommitted):
         fail("there are uncommitted changes. Commit them, or pass --allow-uncommitted.")
 
     source = source_state()
-    build = [pio(), "run", "-e", "default"]
+    build = [pio(), "run", "-e", "x3-gh_release" if release else "default"]
     if subprocess.run(build, cwd=ROOT).returncode:
         fail("the build failed. The X3 was not changed.")
     if source_state() != source:
@@ -133,7 +144,8 @@ def flash(expected, allow_uncommitted):
     # PlatformIO checks the build again before it uploads, so a late edit could still be included.
     if source_state() != source:
         fail("the source changed during the upload. The X3 may be running a build that was not approved.")
-    print(f"OK: the X3 is running {verify_boot(serial_lines(BOOT_TIMEOUT_S), commit)}")
+    version = verify_boot(serial_lines(BOOT_TIMEOUT_S), commit, release_version() if release else None)
+    print(f"OK: the X3 is running {version}" + (f", built from {commit}" if release else ""))
 
 
 def record(path, seconds):
@@ -153,6 +165,7 @@ def main():
     flash_args = commands.add_parser("flash")
     flash_args.add_argument("--commit", required=True, metavar="SHA", help="the approved commit")
     flash_args.add_argument("--allow-uncommitted", action="store_true", help="also flash uncommitted changes")
+    flash_args.add_argument("--release", action="store_true", help="flash the release build")
     record_args = commands.add_parser("record")
     record_args.add_argument("file")
     record_args.add_argument("--seconds", type=int, default=600, help="how long to record (default: 600)")
@@ -161,7 +174,7 @@ def main():
     if args.command == "check":
         check()
     elif args.command == "flash":
-        flash(args.commit, args.allow_uncommitted)
+        flash(args.commit, args.allow_uncommitted, args.release)
     else:
         record(args.file, args.seconds)
 

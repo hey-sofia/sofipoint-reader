@@ -1,7 +1,7 @@
 name: Bug Report
 description: Report an issue or unexpected behavior
 title: "Short, descriptive title of the issue"
-labels: ["bug", "triage"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -12,14 +12,10 @@ body:
     id: device
     attributes:
       label: Device
-      description: Which device does this happen on? Pick "Other" for boards CrossPoint does not release firmware for — those are maintained in their own port repositories.
+      description: Which device does this happen on? SofiPoint is developed and tested on the X3.
       options:
         - Xteink X3
         - Xteink X4
-        - Xteink X4 Classic
-        - Xteink X4 Pro
-        - Seeed Sticky
-        - M5Stack Paper Mono
         - Other / not listed
     validations:
       required: true
@@ -28,8 +24,8 @@ body:
     id: version
     attributes:
       label: Affected Version
-      description: What version of the project/library are you using? (e.g., v1.2.3, master branch commit SHA)
-      placeholder: Ex. v1.2.3
+      description: The firmware version shown in Settings.
+      placeholder: Ex. 2.1.0
     validations:
       required: true
 

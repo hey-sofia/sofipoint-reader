@@ -34,6 +34,10 @@ A request to flash this branch is permission for its current commit. Ask first i
 .venv/bin/python scripts/flash_x3.py flash --commit <sha>
 ```
 
+Add `--release` to flash the build that a release publishes. It shows less in
+the log and ignores the serial test commands. `OK` then confirms the release
+version, not the commit.
+
 Run it in the background and allow about 10 minutes, so that a command time
 limit cannot stop it during the upload. The first build is the slowest. The
 script stops before the upload if the build fails. `OK` means the X3 restarted and reported this
